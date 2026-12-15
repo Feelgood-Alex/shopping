@@ -126,14 +126,15 @@
   function vueListe() {
     var L = liste(), tous = lignesActives();
     var aprendre = tous.filter(function (o) { return !o.it.d; }), caddie = tous.filter(function (o) { return o.it.d; });
-    var h = '';
+    var h = bandeauInstallation();
     var pc = tous.length ? Math.round(caddie.length / tous.length * 100) : 0;
-    h += '<section class="resume" style="--acc:#FFC400"><div class="resume-ligne"><div class="resume-nom">' + esc(L.nom) + '</div></div>' +
+    h += '<section class="resume" style="--acc:#FFB020"><div class="resume-ligne"><div class="resume-nom">' + esc(L.nom) + '</div></div>' +
       '<div class="resume-etat">' + (tous.length ? aprendre.length + ' à prendre · ' + caddie.length + ' dans le caddie' : 'Liste vide') + '</div>' +
       '<div class="jauge" aria-hidden="true"><i style="width:' + pc + '%"></i></div></section>';
     if (!tous.length) {
       return h + '<div class="vide"><h2>Rien à acheter</h2><p>Ajoute les produits dont vous avez besoin :<br>tout ce que vous prenez d’habitude est déjà rangé par rayon.</p>' +
-        '<button class="btn" data-act="aller" data-v="ajouter">Ajouter des produits</button></div>';
+        '<button class="btn" data-act="aller" data-v="ajouter">Ajouter des produits</button>' +
+        '<p class="petit" style="margin-top:18px">Quelqu\u2019un t\u2019a invité ?</p><button class="btn clair" data-act="lien">J\u2019ai un lien d\u2019invitation</button></div>';
     }
     parRayon(aprendre).forEach(function (g) {
       h += '<section class="rayon" style="--c:' + g.r.couleur + '"><h2 class="rayon-titre">' + esc(g.r.nom) + '<span>' + g.l.length + '</span></h2>' + g.l.map(htmlLigne).join('') + '</section>';
@@ -201,16 +202,17 @@
   function vuePartager() {
     var L = liste(), h = '';
     if (SYNC) {
-      h += '<section class="carte" style="--c:#FF3D8B"><h2>Inviter quelqu’un</h2><p>Envoie ce lien : la personne ouvre la liste « ' + esc(L.nom) + ' » et vous la voyez changer en direct, chacun sur son téléphone.</p>' +
+      h += '<section class="carte" style="--c:#FF8A1F"><h2>Inviter quelqu’un</h2><p>Envoie ce lien : la personne ouvre la liste « ' + esc(L.nom) + ' » et vous la voyez changer en direct, chacun sur son téléphone.</p>' +
         '<input class="lien" id="lien" readonly value="' + esc(lienInvitation()) + '" aria-label="Lien d’invitation">' +
         '<button class="btn" data-act="envoyer">Envoyer le lien</button><button class="btn clair" data-act="copier">Copier</button>' +
         '<p class="petit" style="margin-top:10px">Qui a ce lien peut modifier la liste. Ne le publie pas.</p></section>';
     } else {
       h += '<section class="carte alerte"><h2>Partage pas encore branché</h2><p>Pour l’instant la liste reste sur ce téléphone. Pour la partager en direct, il faut brancher la synchronisation (un compte Supabase gratuit, 10 minutes, une seule fois) : les étapes sont dans le fichier CLAUDE.md du projet.</p></section>';
     }
-    h += '<section class="carte" style="--c:#FFC400"><h2>Cette liste</h2><div class="nom-liste"><input id="nom-liste" value="' + esc(L.nom) + '" maxlength="40" aria-label="Nom de la liste"><button class="btn clair" data-act="renommer">OK</button></div>' +
+    if (installable()) h += '<section class="carte" style="--c:#2EE07A"><h2>Sur ton écran d\u2019accueil</h2><p>Une icône Shopping, comme une vraie appli, qui marche même sans réseau.</p><button class="btn" data-act="installer">Installer</button></section>';
+    h += '<section class="carte" style="--c:#FFB020"><h2>Cette liste</h2><div class="nom-liste"><input id="nom-liste" value="' + esc(L.nom) + '" maxlength="40" aria-label="Nom de la liste"><button class="btn clair" data-act="renommer">OK</button></div>' +
       '<div class="mes-listes">' + S.listes.map(function (x) { return '<button data-act="choisir" data-id="' + x.id + '" aria-current="' + (x.id === S.actif) + '"><span>' + esc(x.nom) + '</span></button>'; }).join('') + '</div>' +
-      '<button class="btn clair" data-act="nouvelle">+ Nouvelle liste</button>' +
+      '<button class="btn clair" data-act="nouvelle">+ Nouvelle liste</button><button class="btn clair" data-act="lien">J\u2019ai un lien</button>' +
       (S.listes.length > 1 ? '<button class="btn clair" data-act="quitter">Retirer d’ici</button>' : '') + '</section>';
     return h;
   }
@@ -275,15 +277,21 @@
         else copier();
         break;
       case 'copier': copier(); break;
+      case 'installer': lancerInstallation(); break;
+      case 'plus-tard': localStorage.setItem('shopping-bandeau', String(Date.now())); rendre(); break;
+      case 'lien':
+        var t = window.prompt('Colle ici le lien d\u2019invitation reçu :', '');
+        if (t) { if (!rejoindre(t)) toast('Lien non reconnu'); }
+        break;
       case 'renommer':
-        var v = $('#nom-liste').value.trim(); if (v) { L.nom = v; sauver(); rendre(); toast('Renommée'); } break;
-      case 'choisir': S.actif = id; sauver(); rendre(); cycle(); break;
+        var v = $('#nom-liste').value.trim(); if (v) { L.nom = v; sauver(); majAdresse(); rendre(); toast('Renommée'); } break;
+      case 'choisir': S.actif = id; sauver(); majAdresse(); rendre(); cycle(); break;
       case 'nouvelle':
-        var n = window.prompt('Nom de la nouvelle liste ?', 'Courses'); if (n && n.trim()) { var nl = nouvelleListe(n.trim().slice(0, 40)); S.listes.push(nl); S.actif = nl.id; sauver(); rendre(); }
+        var n = window.prompt('Nom de la nouvelle liste ?', 'Courses'); if (n && n.trim()) { var nl = nouvelleListe(n.trim().slice(0, 40)); S.listes.push(nl); S.actif = nl.id; sauver(); majAdresse(); rendre(); }
         break;
       case 'quitter':
         if (window.confirm('Retirer « ' + L.nom + ' » de ce téléphone ? Les autres personnes la gardent.')) {
-          S.listes = S.listes.filter(function (x) { return x.id !== L.id; }); S.actif = S.listes[0].id; sauver(); rendre();
+          S.listes = S.listes.filter(function (x) { return x.id !== L.id; }); S.actif = S.listes[0].id; sauver(); majAdresse(); rendre();
         }
         break;
     }
@@ -316,44 +324,61 @@
   });
 
   /* ---------- 5. Démarrage ---------- */
-  function rejoindre() {
-    var m = /^#\/rejoindre\/([A-Za-z0-9_-]{16,64})\/?(.*)$/.exec(location.hash); if (!m) return;
+  /* Rejoint une liste d'après un lien (adresse de la page, ou lien collé par la personne). Retourne false si le lien n'est pas reconnu. */
+  function rejoindre(texte, silencieux) {
+    var m = /\/rejoindre\/([A-Za-z0-9_-]{16,64})\/?([^\s#?]*)/.exec(typeof texte === 'string' ? texte : location.hash); if (!m) return false;
     var nom = 'Courses'; try { nom = decodeURIComponent(m[2]) || nom; } catch (e) { /* nom illisible */ }
-    var ex = S.listes.filter(function (x) { return x.id === m[1]; })[0];
-    if (!ex) { ex = nouvelleListe(nom.slice(0, 40), m[1]); S.listes.push(ex); }
-    S.actif = ex.id; sauver();
-    history.replaceState(null, '', location.pathname + location.search);
-    ui.vue = 'liste'; rendre(); toast('Liste « ' + ex.nom + ' » rejointe'); cycle();
+    var ex = S.listes.filter(function (x) { return x.id === m[1]; })[0], neuve = false;
+    if (!ex) { ex = nouvelleListe(nom.slice(0, 40), m[1]); S.listes.push(ex); neuve = true; }
+    S.actif = ex.id;
+    S.listes = S.listes.filter(function (x) { return x === ex || Object.keys(x.items).length > 0; });   // la liste vide du premier lancement disparaît
+    sauver(); majAdresse();
+    ui.vue = 'liste'; rendre(); if (neuve && !silencieux) toast('Liste « ' + ex.nom + ' » rejointe'); cycle();
+    return true;
   }
-  window.addEventListener('hashchange', rejoindre);
+  /* La liste active reste dans l'adresse de la page : sur iPhone, « Sur l'écran d'accueil » garde alors la bonne liste. */
+  function majAdresse() {
+    var L = liste();
+    try { history.replaceState(null, '', location.pathname + location.search + '#/rejoindre/' + L.id + '/' + encodeURIComponent(L.nom)); } catch (e) { /* sans effet */ }
+  }
+  window.addEventListener('hashchange', function () { rejoindre(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) cycle(); });
   window.addEventListener('online', cycle);
   window.addEventListener('offline', function () { if (SYNC) { etatSync = 'hors'; majSynchro(); } });
   setInterval(cycle, 3000);
 
 
-  /* ---------- Installer sur l'écran d'accueil (même principe que Feel Good) ----------
-     Android/Chrome : un toucher (beforeinstallprompt). iPhone : Apple l'interdit aux sites, le bouton ouvre un guide en 3 gestes. */
+  /* ---------- Installer sur l'écran d'accueil ----------
+     Android / Chrome : un toucher sur « Installer », puis « Installer » dans la fenêtre du navigateur (beforeinstallprompt).
+     iPhone : Apple interdit tout ajout automatique aux sites web. Le guide s'ouvre donc tout seul à la première visite
+     (une fois), avec une flèche vers le bouton Partager de Safari : trois gestes, pas un de plus. */
   var btnInstaller = $('#installer'), dlgInstall = $('#installation'), invite = null;
   var UA = navigator.userAgent;
   var estIPad = /iPad/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var estIOS = /iPhone|iPod/.test(UA) || estIPad;
   function estInstallee() { return !!window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
-  function majBoutonInstaller() {
-    btnInstaller.hidden = !(/^https?:$/.test(location.protocol) && !estInstallee() && (estIOS || !!invite || navigator.maxTouchPoints > 0));
+  function installable() { return /^https?:$/.test(location.protocol) && !estInstallee() && (estIOS || !!invite || navigator.maxTouchPoints > 0); }
+  function majBoutonInstaller() { btnInstaller.hidden = !installable(); if (ui.vue === 'liste' || ui.vue === 'partager') rendre(); }
+  function bandeauInstallation() {
+    var vu = +localStorage.getItem('shopping-bandeau') || 0;
+    if (!installable() || Date.now() - vu < 7 * 864e5) return '';
+    return '<div class="bandeau-install"><div><b>Mets Shopping sur ton écran d\u2019accueil</b><span>Une icône, un toucher : la liste est toujours sur toi.</span></div>' +
+      '<button class="btn" data-act="installer">Installer</button><button class="x" data-act="plus-tard" aria-label="Plus tard">×</button></div>';
   }
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; majBoutonInstaller(); });
-  window.addEventListener('appinstalled', function () { invite = null; majBoutonInstaller(); });
-  btnInstaller.addEventListener('click', function () {
+  function lancerInstallation() {
     if (invite) { var i = invite; invite = null; i.prompt(); i.userChoice.then(majBoutonInstaller, majBoutonInstaller); return; }
     guideInstallation();
-  });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; majBoutonInstaller(); });
+  window.addEventListener('appinstalled', function () { invite = null; majBoutonInstaller(); toast('Installée : cherche l\u2019icône Shopping'); });
+  btnInstaller.addEventListener('click', lancerInstallation);
   function guideInstallation() {
+    localStorage.setItem('shopping-guide-vu', '1');
     var autreAppli = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|LinkedInApp|Twitter|GSA\//i.test(UA);
     var etapes = estIOS ? [
       'Touche <b>Partager</b> <i class="partager-ico"></i> ' + (estIPad ? 'en haut' : 'en bas') + ' de l\u2019écran.',
-      'Touche <b>« Afficher plus »</b> (ou <b>« Plus »</b>) dans la liste des actions : « Sur l\u2019écran d\u2019accueil » s\u2019y cache.',
-      'Touche <b>« Sur l\u2019écran d\u2019accueil »</b>, puis <b>« Ajouter »</b> en haut à droite. L\u2019icône Shopping apparaît sur ton écran.'
+      'Touche <b>« Sur l\u2019écran d\u2019accueil »</b> (si tu ne le vois pas : <b>« Afficher plus »</b> d\u2019abord).',
+      'Touche <b>« Ajouter »</b> en haut à droite. L\u2019icône Shopping apparaît sur ton écran.'
     ] : [
       'Ouvre le menu <b>⋮</b> de ton navigateur (Samsung Internet : le menu <b>≡</b>).',
       'Touche <b>« Installer l\u2019application »</b> ou <b>« Ajouter à l\u2019écran d\u2019accueil »</b>.',
@@ -369,9 +394,11 @@
     dlgInstall.showModal();
   }
   dlgInstall.addEventListener('click', function (e) { if (e.target === dlgInstall || e.target.closest('[data-i="fermer"]')) dlgInstall.close(); });
-  majBoutonInstaller();
+  btnInstaller.hidden = !installable();
+  // iPhone : le guide s'ouvre tout seul la première fois (Apple ne permet pas mieux)
+  if (estIOS && installable() && !localStorage.getItem('shopping-guide-vu')) setTimeout(guideInstallation, 900);
 
-  rejoindre(); rendre(); cycle();
+  if (!rejoindre()) { majAdresse(); rendre(); cycle(); }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* l'app marche quand même, sans mode hors ligne */ });
   }

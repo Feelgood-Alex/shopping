@@ -1,9 +1,9 @@
 /* Feel Good : Shopping. Garde l'app sur le téléphone : elle s'ouvre même sans réseau (magasin, sous-sol…).
    VERSION : à changer à chaque mise en ligne, pour que les téléphones prennent la nouvelle version. */
-var VERSION = '20261215-1749-b19a3321';
+var VERSION = '20261215-1804-9e2945ee';
 var CACHE = 'shopping-' + VERSION;
 var FICHIERS = ['./', 'index.html', 'styles.css', 'config.js', 'src/catalogue.js', 'src/app.js', 'manifest.webmanifest',
-  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
