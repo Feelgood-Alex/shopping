@@ -57,8 +57,19 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .rayon{margin:0 0 14px}
 .rayon-titre{display:flex;align-items:center;gap:10px;margin:0 0 6px 2px;font-family:var(--bc);font-style:italic;font-weight:900;font-size:22px;
   text-transform:uppercase;letter-spacing:.5px;line-height:1}
-.rayon-titre::before{content:"";width:22px;height:10px;background:var(--c);transform:skewX(-20deg);border-radius:2px}
-.rayon-titre span{margin-left:auto;font-style:normal;font-weight:800;font-size:15px;color:var(--gris)}
+.rayon-titre .rt{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;text-align:left}
+.rayon-titre .rt::before{content:"";flex:none;width:22px;height:10px;background:var(--c);transform:skewX(-20deg);border-radius:2px}
+.rayon-titre .rt span{margin-left:auto;font-style:normal;font-weight:800;font-size:15px;color:var(--gris)}
+.rayon-titre .rt span:empty{display:none}
+.rayon-titre .rt .chev{flex:none;width:22px;height:22px;fill:none;stroke:var(--nuit);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.rayon-titre .rt .chev{margin-left:auto}
+.rayon-titre .rt span + .chev{margin-left:0}
+.rayon.ferme .chev{transform:rotate(-90deg)}
+.rayon.ferme .corps{display:none}
+.rayon-titre .rx{flex:none;width:36px;height:36px;border:2px solid var(--trait-gris);border-radius:50%;background:#fff;color:var(--gris);font-size:20px;line-height:1}
+.barre-plier{display:flex;justify-content:flex-end;margin:0 0 4px}
+.barre-plier button{min-height:36px;padding:0 4px;border:0;background:none;color:var(--a2);font-family:var(--bc);font-weight:800;font-size:15px;letter-spacing:.6px;text-transform:uppercase;text-decoration:underline}
+.puce.plus-rayon{border-style:dashed;color:var(--a2)}
 .ligne{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;min-height:58px;margin-bottom:6px;padding:6px 8px 6px 18px;border-radius:12px;
   background:#fff;border:2px solid var(--nuit);transition:opacity .15s ease}
 .ligne::after{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--c)}

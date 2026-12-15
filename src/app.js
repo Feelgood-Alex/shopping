@@ -18,7 +18,32 @@
   function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function slug(s) { return norm(s).replace(/ /g, '-'); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function rayon(c) { return RAYONS[c] || RAYONS.autre; }
+  var COULEURS = ['#2EE07A', '#FFB020', '#FF8A1F', '#A6E22E', '#14B88A', '#FFD43B', '#51CF66', '#F59F00'];
+  // Rayons de base + rayons créés par l'utilisateur (synchronisés dans la liste, clé « rayon~nom »), rangés avant « Autre »
+  function rayons() {
+    var L = liste(), mes = Object.keys(L.items).filter(function (k) { var it = L.items[k]; return it.r && !it.x; })
+      .sort(function (a, b) { return (L.items[a].o || 0) - (L.items[b].o || 0); })
+      .map(function (k) { return { id: k, nom: L.items[k].n, couleur: L.items[k].col || '#7FA08C', produits: [], perso: 1 }; });
+    var out = [];
+    window.CATALOGUE.forEach(function (r) { if (r.id === 'autre') out = out.concat(mes); out.push(r); });
+    return out;
+  }
+  function rayon(c) { var l = rayons(); for (var i = 0; i < l.length; i++) if (l[i].id === c) return l[i]; return RAYONS.autre; }
+  // rayons repliés : propre à chaque téléphone, séparément pour « Ma liste » (l:) et « Ajouter » (a:)
+  var rep = {};
+  try { rep = JSON.parse(localStorage.getItem('shopping-replies') || '{}') || {}; } catch (e) { rep = {}; }
+  function sauverRep() { try { localStorage.setItem('shopping-replies', JSON.stringify(rep)); } catch (e) { /* sans effet */ } }
+  function titreRayon(r, vue, n) {
+    var k = vue + ':' + r.id, ferme = !!rep[k];
+    return '<h2 class="rayon-titre"><button class="rt" data-act="plier" data-k="' + k + '" aria-expanded="' + !ferme + '">' + esc(r.nom) +
+      (n != null ? '<span>' + n + '</span>' : '') + '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></button>' +
+      (r.perso && vue === 'a' ? '<button class="rx" data-act="suppr-rayon" data-id="' + r.id + '" aria-label="Supprimer le rayon ' + esc(r.nom) + '">×</button>' : '') + '</h2>';
+  }
+  function barrePlier(vue, ids) {
+    if (ids.length < 2) return '';
+    var tout = ids.every(function (id) { return rep[vue + ':' + id]; });
+    return '<div class="barre-plier"><button data-act="toutplier" data-v="' + vue + '" data-ids="' + ids.join(',') + '">' + (tout ? 'Tout déplier' : 'Tout replier') + '</button></div>';
+  }
 
   /* ---------- 1. Données ---------- */
   var derT = 0;
@@ -109,8 +134,9 @@
     return Object.keys(L.items).map(function (id) { return { id: id, it: L.items[id] }; }).filter(function (o) { return surListe(o.it); });
   }
   function parRayon(objs) {
-    var g = {}; objs.forEach(function (o) { var c = RAYONS[o.it.c] ? o.it.c : 'autre'; (g[c] = g[c] || []).push(o); });
-    return window.CATALOGUE.filter(function (r) { return g[r.id]; }).map(function (r) {
+    var g = {}, rs = rayons(), ok = {}; rs.forEach(function (r) { ok[r.id] = 1; });
+    objs.forEach(function (o) { var c = ok[o.it.c] ? o.it.c : 'autre'; (g[c] = g[c] || []).push(o); });
+    return rs.filter(function (r) { return g[r.id]; }).map(function (r) {
       g[r.id].sort(function (a, b) { return a.it.n.localeCompare(b.it.n, 'fr'); }); return { r: r, l: g[r.id] };
     });
   }
@@ -136,8 +162,11 @@
         '<button class="btn" data-act="aller" data-v="ajouter">Ajouter des produits</button>' +
         '<p class="petit" style="margin-top:18px">Quelqu\u2019un t\u2019a invité ?</p><button class="btn clair" data-act="lien">J\u2019ai un lien d\u2019invitation</button></div>';
     }
-    parRayon(aprendre).forEach(function (g) {
-      h += '<section class="rayon" style="--c:' + g.r.couleur + '"><h2 class="rayon-titre">' + esc(g.r.nom) + '<span>' + g.l.length + '</span></h2>' + g.l.map(htmlLigne).join('') + '</section>';
+    var groupes = parRayon(aprendre);
+    h += barrePlier('l', groupes.map(function (g) { return g.r.id; }));
+    groupes.forEach(function (g) {
+      h += '<section class="rayon' + (rep['l:' + g.r.id] ? ' ferme' : '') + '" style="--c:' + g.r.couleur + '">' + titreRayon(g.r, 'l', g.l.length) +
+        '<div class="corps">' + g.l.map(htmlLigne).join('') + '</div></section>';
     });
     if (!aprendre.length) h += '<div class="vide"><h2>Tout est dans le caddie</h2><p>Bravo, il ne manque rien.</p></div>';
     if (caddie.length) {
@@ -170,19 +199,26 @@
       ids.sort(function (a, b) { var sa = norm(cand[a].n).indexOf(q) === 0 ? 0 : 1, sb = norm(cand[b].n).indexOf(q) === 0 ? 0 : 1; return sa - sb || cand[a].n.localeCompare(cand[b].n, 'fr'); });
       if (!cand[slug(ui.rech)]) {
         h += ui.creation
-          ? '<div class="creer"><h3>« ' + esc(ui.rech.trim()) + ' » : quel rayon ?</h3><div class="puces">' + window.CATALOGUE.map(function (r) {
-            return '<button class="puce" style="border-color:' + r.couleur + '" data-act="creer" data-c="' + r.id + '">' + esc(r.nom) + '</button>'; }).join('') + '</div></div>'
+          ? '<div class="creer"><h3>« ' + esc(ui.rech.trim()) + ' » : quel rayon ?</h3><div class="puces">' + rayons().map(function (r) {
+            return '<button class="puce" style="border-color:' + r.couleur + '" data-act="creer" data-c="' + r.id + '">' + esc(r.nom) + '</button>'; }).join('') +
+            '<button class="puce plus-rayon" data-act="nrayon">+ Nouveau rayon</button></div></div>'
           : '<div class="creer"><button class="btn plein" data-act="creation">+ Créer « ' + esc(ui.rech.trim()) + ' »</button></div>';
       }
       h += ids.length ? '<div class="grille">' + ids.map(function (id) { return htmlTuile(id, cand[id], L); }).join('') + '</div>' : (ui.creation ? '' : '<div class="rien">Aucun produit de ce nom.</div>');
       return h;
     }
-    window.CATALOGUE.forEach(function (r) {
+    var rs = rayons(), ok = {}; rs.forEach(function (r) { ok[r.id] = 1; });
+    if (ui.rayon === 'tout') h += barrePlier('a', rs.map(function (r) { return r.id; }));
+    rs.forEach(function (r) {
       if (ui.rayon !== 'tout' && ui.rayon !== r.id) return;
-      var mine = ids.filter(function (id) { return cand[id].c === r.id; });
-      if (!mine.length) { if (ui.rayon === r.id) h += '<div class="rien">Rien ici pour l’instant : écris un produit ci-dessus pour l’ajouter.</div>'; return; }
-      h += '<section class="rayon" style="--c:' + r.couleur + '"><h2 class="rayon-titre">' + esc(r.nom) + '</h2><div class="grille">' +
-        mine.map(function (id) { return htmlTuile(id, cand[id], L); }).join('') + '</div></section>';
+      var mine = ids.filter(function (id) { return (ok[cand[id].c] ? cand[id].c : 'autre') === r.id; });
+      if (!mine.length) {
+        if (ui.rayon === r.id) h += titreRayon(r, 'a', null) + '<div class="rien">Rien ici pour l’instant : écris un produit ci-dessus pour l’ajouter.</div>';
+        else if (r.perso) h += '<section class="rayon" style="--c:' + r.couleur + '">' + titreRayon(r, 'a', 0) + '</section>';
+        return;
+      }
+      h += '<section class="rayon' + (rep['a:' + r.id] && ui.rayon === 'tout' ? ' ferme' : '') + '" style="--c:' + r.couleur + '">' + titreRayon(r, 'a', mine.length) + '<div class="corps"><div class="grille">' +
+        mine.map(function (id) { return htmlTuile(id, cand[id], L); }).join('') + '</div></div></section>';
     });
     return h;
   }
@@ -191,7 +227,8 @@
       '<input id="rech" type="text" inputmode="search" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" placeholder="Chercher ou écrire un produit" value="' + esc(ui.rech) + '" aria-label="Chercher ou ajouter un produit">' +
       '<button id="rech-x" aria-label="Effacer"' + (ui.rech ? '' : ' hidden') + '><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>' +
       '<div class="puces" id="puces"><button class="puce" data-act="rayon" data-c="tout" aria-pressed="' + (ui.rayon === 'tout') + '">Tout</button>' +
-      window.CATALOGUE.map(function (r) { return '<button class="puce" data-act="rayon" data-c="' + r.id + '" aria-pressed="' + (ui.rayon === r.id) + '">' + esc(r.nom) + '</button>'; }).join('') + '</div></div>' +
+      rayons().map(function (r) { return '<button class="puce" data-act="rayon" data-c="' + r.id + '" aria-pressed="' + (ui.rayon === r.id) + '">' + esc(r.nom) + '</button>'; }).join('') +
+      '<button class="puce plus-rayon" data-act="nrayon">+ Rayon</button></div></div>' +
       '<div id="zone"></div>';
   }
 
@@ -226,7 +263,7 @@
     p.hidden = !n; p.textContent = n;
     majSynchro();
     if (ui.vue === 'ajouter') {
-      if (!$('#rech')) main.innerHTML = coquilleAjout();
+      if (!$('#rech') || $('#puces').children.length !== rayons().length + 2) { var ancien = $('#rech') && document.activeElement === $('#rech'); main.innerHTML = coquilleAjout(); if (ancien) $('#rech').focus(); }
       $('#zone').innerHTML = zoneAjout();
       $('#rech-x').hidden = !ui.rech;
       document.querySelectorAll('#puces .puce').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.c === ui.rayon)); });
@@ -268,10 +305,29 @@
         break;
       case 'rayon': ui.rayon = b.dataset.c; rendre(); window.scrollTo(0, 0); break;
       case 'creation': ui.creation = true; rendre(); break;
-      case 'creer':
-        tic(); var nom = ui.rech.trim().replace(/^./, function (c) { return c.toUpperCase(); });
-        ui.rech = ''; ui.creation = false; $('#rech').value = '';
-        ajouter(nom, b.dataset.c, true); toast('Ajouté : ' + nom); break;
+      case 'creer': creerProduit(b.dataset.c); break;
+      case 'plier': rep[b.dataset.k] = rep[b.dataset.k] ? 0 : 1; if (!rep[b.dataset.k]) delete rep[b.dataset.k]; sauverRep(); rendre(); break;
+      case 'toutplier':
+        var cles = b.dataset.ids.split(',').map(function (x) { return b.dataset.v + ':' + x; });
+        var tout = cles.every(function (k) { return rep[k]; });
+        cles.forEach(function (k) { if (tout) delete rep[k]; else rep[k] = 1; });
+        sauverRep(); rendre(); break;
+      case 'nrayon':
+        var rn = window.prompt('Nom du nouveau rayon ?', ''); rn = rn ? rn.trim().replace(/\s+/g, ' ').slice(0, 30) : '';
+        if (!rn) break;
+        rn = rn.replace(/^./, function (c) { return c.toUpperCase(); });
+        var dej = rayons().filter(function (r) { return norm(r.nom) === norm(rn); })[0];
+        if (dej) { toast('« ' + dej.nom + ' » existe déjà'); if (ui.creation && ui.rech.trim()) creerProduit(dej.id); else { ui.rayon = dej.id; rendre(); } break; }
+        var cle = 'rayon~' + slug(rn), nb = rayons().filter(function (r) { return r.perso; }).length;
+        modifier(cle, function (it) { it.n = rn; it.r = 1; it.x = false; it.q = 0; it.col = COULEURS[nb % COULEURS.length]; it.o = Date.now(); });
+        toast('Rayon créé : ' + rn);
+        if (ui.creation && ui.rech.trim()) creerProduit(cle); else { ui.rayon = cle; rendre(); }
+        break;
+      case 'suppr-rayon':
+        if (window.confirm('Supprimer le rayon « ' + rayon(id).nom + ' » ? Ses produits passent dans « Autre ».')) {
+          modifier(id, function (it) { it.x = true; }); ui.rayon = 'tout'; rendre(); toast('Rayon supprimé');
+        }
+        break;
       case 'envoyer':
         if (navigator.share) navigator.share({ title: 'Liste de courses : ' + L.nom, text: 'Rejoins notre liste de courses :', url: lienInvitation() }).catch(function () { /* annulé */ });
         else copier();
@@ -296,6 +352,11 @@
         break;
     }
   });
+  function creerProduit(c) {
+    tic(); var nom = ui.rech.trim().replace(/^./, function (x) { return x.toUpperCase(); });
+    ui.rech = ''; ui.creation = false; $('#rech').value = '';
+    ajouter(nom, c, true); toast('Ajouté : ' + nom);
+  }
   function copier() {
     var t = lienInvitation();
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Lien copié'); }, function () {
