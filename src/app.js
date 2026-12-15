@@ -212,6 +212,7 @@
     rs.forEach(function (r) {
       if (ui.rayon !== 'tout' && ui.rayon !== r.id) return;
       var mine = ids.filter(function (id) { return (ok[cand[id].c] ? cand[id].c : 'autre') === r.id; });
+      mine.sort(function (a, b) { return cand[a].n.localeCompare(cand[b].n, 'fr', { sensitivity: 'base' }); });
       if (!mine.length) {
         if (ui.rayon === r.id) h += titreRayon(r, 'a', null) + '<div class="rien">Rien ici pour l’instant : écris un produit ci-dessus pour l’ajouter.</div>';
         else if (r.perso) h += '<section class="rayon" style="--c:' + r.couleur + '">' + titreRayon(r, 'a', 0) + '</section>';
