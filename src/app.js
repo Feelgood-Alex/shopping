@@ -438,11 +438,13 @@
     localStorage.setItem('shopping-guide-vu', '1');
     var autreAppli = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|LinkedInApp|Twitter|GSA\//i.test(UA);
     var etapes = estIOS ? [
+      'Ouvre le lien dans <b>Safari</b>. Pas dans Messages, WhatsApp ou Mail : ces apps ouvrent le lien dans une mini-fenêtre sans l\u2019option.',
       'Touche <b>Partager</b> <i class="partager-ico"></i> ' + (estIPad ? 'en haut' : 'en bas') + ' de l\u2019écran.',
       'Touche <b>« Sur l\u2019écran d\u2019accueil »</b> (si tu ne le vois pas : <b>« Afficher plus »</b> d\u2019abord).',
       'Touche <b>« Ajouter »</b> en haut à droite. L\u2019icône Shopping apparaît sur ton écran.'
     ] : [
-      'Ouvre le menu <b>⋮</b> de ton navigateur (Samsung Internet : le menu <b>≡</b>).',
+      'Ouvre le lien dans <b>Chrome</b>. Pas dans WhatsApp, Messages ou Gmail : ces apps ouvrent le lien dans une mini-fenêtre sans l\u2019option.',
+      'Touche le menu <b>⋮</b> en haut à droite (Samsung Internet : le menu <b>≡</b> en bas).',
       'Touche <b>« Installer l\u2019application »</b> ou <b>« Ajouter à l\u2019écran d\u2019accueil »</b>.',
       'Confirme : l\u2019icône Shopping apparaît sur ton écran.'
     ];
