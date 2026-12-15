@@ -1,0 +1,38 @@
+/* Feel Good : Shopping. Garde l'app sur le téléphone : elle s'ouvre même sans réseau (magasin, sous-sol…).
+   VERSION : à changer à chaque mise en ligne, pour que les téléphones prennent la nouvelle version. */
+var VERSION = '20261215-1749-b19a3321';
+var CACHE = 'shopping-' + VERSION;
+var FICHIERS = ['./', 'index.html', 'styles.css', 'config.js', 'src/catalogue.js', 'src/app.js', 'manifest.webmanifest',
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (cles) {
+    return Promise.all(cles.filter(function (k) { return k.indexOf('shopping-') === 0 && k !== CACHE; })
+      .map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+// Fichiers de l'app : depuis le téléphone. Les appels de synchro (autre domaine) ne passent jamais par ici.
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin === location.origin) {
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (r) {
+      return r || (req.mode === 'navigate' ? caches.match('index.html') : null) || fetch(req);
+    }));
+  } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    e.respondWith(caches.open(CACHE).then(function (c) {
+      return c.match(req).then(function (r) {
+        var reseau = fetch(req).then(function (rep) { c.put(req, rep.clone()); return rep; }).catch(function () { return r; });
+        return r || reseau;
+      });
+    }));
+  }
+});
