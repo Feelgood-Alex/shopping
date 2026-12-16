@@ -1,4 +1,4 @@
-/* Feel Good : Shopping. Liste de courses partagée.
+/* Feel Good : Ma Petite Liste. Liste de courses partagée.
    1. Données  2. Synchro  3. Écrans (liste, ajouter, partager)  4. Actions  5. Démarrage
    Une liste = { id (clé secrète), nom, items:{ slug : { n nom, c rayon, q quantité (0 = pas sur la liste), d dans le caddie,
    t date de modif, p produit perso, x masqué, b dernier achat, k nombre d'achats, m quantité venue des recettes } }, sale:{ slug : 1 } (à envoyer) }. */
@@ -168,7 +168,7 @@
       '<div class="resume-etat">' + (tous.length ? aprendre.length + ' à prendre · ' + caddie.length + ' dans le caddie' : 'Liste vide') + '</div>' +
       '<div class="jauge" aria-hidden="true"><i style="width:' + pc + '%"></i></div></section>';
     if (!tous.length) {
-      return h + '<div class="vide"><h2>Rien à acheter</h2><p>Ajoute les produits dont vous avez besoin :<br>tout ce que vous prenez d’habitude est déjà rangé par rayon.</p>' +
+      return h + '<div class="vide"><h2>Rien à acheter</h2><p>Ajoute les produits dont vous avez besoin\u00a0:<br>tout ce que vous prenez d’habitude est déjà rangé par rayon.</p>' +
         '<button class="btn" data-act="aller" data-v="ajouter">Ajouter des produits</button>' +
         '<p class="petit" style="margin-top:18px">Quelqu\u2019un t\u2019a invité ?</p><button class="btn clair" data-act="lien">J\u2019ai un lien d\u2019invitation</button></div>';
     }
@@ -257,7 +257,7 @@
     } else {
       h += '<section class="carte alerte"><h2>Partage pas encore branché</h2><p>Pour l’instant la liste reste sur ce téléphone. Pour la partager en direct, il faut brancher la synchronisation (un compte Supabase gratuit, 10 minutes, une seule fois) : les étapes sont dans le fichier CLAUDE.md du projet.</p></section>';
     }
-    if (installable()) h += '<section class="carte" style="--c:#2EE07A"><h2>Sur ton écran d\u2019accueil</h2><p>Une icône Shopping, comme une vraie appli, qui marche même sans réseau.</p><button class="btn" data-act="installer">Installer</button></section>';
+    if (installable()) h += '<section class="carte" style="--c:#2EE07A"><h2>Sur ton écran d\u2019accueil</h2><p>Une icône Ma Petite Liste, comme une vraie appli, qui marche même sans réseau.</p><button class="btn" data-act="installer">Installer</button></section>';
     h += '<section class="carte" style="--c:#FFB020"><h2>Cette liste</h2><div class="nom-liste"><input id="nom-liste" value="' + esc(L.nom) + '" maxlength="40" aria-label="Nom de la liste"><button class="btn clair" data-act="renommer">OK</button></div>' +
       '<div class="mes-listes">' + S.listes.map(function (x) { return '<button data-act="choisir" data-id="' + x.id + '" aria-current="' + (x.id === S.actif) + '"><span>' + esc(x.nom) + '</span></button>'; }).join('') + '</div>' +
       '<button class="btn clair" data-act="nouvelle">+ Nouvelle liste</button><button class="btn clair" data-act="lien">J\u2019ai un lien</button>' +
@@ -441,7 +441,7 @@
   function bandeauInstallation() {
     var vu = +localStorage.getItem('shopping-bandeau') || 0;
     if (!installable() || Date.now() - vu < 7 * 864e5) return '';
-    return '<div class="bandeau-install"><div><b>Mets Shopping sur ton écran d\u2019accueil</b><span>Une icône, un toucher : la liste est toujours sur toi.</span></div>' +
+    return '<div class="bandeau-install"><div><b>Mets Ma Petite Liste sur ton écran d\u2019accueil</b><span>Une icône, un toucher : la liste est toujours sur toi.</span></div>' +
       '<button class="btn" data-act="installer">Installer</button><button class="x" data-act="plus-tard" aria-label="Plus tard">×</button></div>';
   }
   function lancerInstallation() {
@@ -449,7 +449,7 @@
     guideInstallation();
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; majBoutonInstaller(); });
-  window.addEventListener('appinstalled', function () { invite = null; majBoutonInstaller(); toast('Installée : cherche l\u2019icône Shopping'); });
+  window.addEventListener('appinstalled', function () { invite = null; majBoutonInstaller(); toast('Installée : cherche l\u2019icône Ma Petite Liste'); });
   btnInstaller.addEventListener('click', lancerInstallation);
   function guideInstallation() {
     localStorage.setItem('shopping-guide-vu', '1');
@@ -458,16 +458,16 @@
       'Ouvre le lien dans <b>Safari</b>. Pas dans Messages, WhatsApp ou Mail : ces apps ouvrent le lien dans une mini-fenêtre sans l\u2019option.',
       'Touche <b>Partager</b> <i class="partager-ico"></i> ' + (estIPad ? 'en haut' : 'en bas') + ' de l\u2019écran.',
       'Touche <b>« Sur l\u2019écran d\u2019accueil »</b> (si tu ne le vois pas : <b>« Afficher plus »</b> d\u2019abord).',
-      'Touche <b>« Ajouter »</b> en haut à droite. L\u2019icône Shopping apparaît sur ton écran.'
+      'Touche <b>« Ajouter »</b> en haut à droite. L\u2019icône Ma Petite Liste apparaît sur ton écran.'
     ] : [
       'Ouvre le lien dans <b>Chrome</b>. Pas dans WhatsApp, Messages ou Gmail : ces apps ouvrent le lien dans une mini-fenêtre sans l\u2019option.',
       'Touche le menu <b>⋮</b> en haut à droite (Samsung Internet : le menu <b>≡</b> en bas).',
       'Touche <b>« Installer l\u2019application »</b> ou <b>« Ajouter à l\u2019écran d\u2019accueil »</b>.',
-      'Confirme : l\u2019icône Shopping apparaît sur ton écran.'
+      'Confirme : l\u2019icône Ma Petite Liste apparaît sur ton écran.'
     ];
     dlgInstall.innerHTML = '<div class="f-corps"><div class="f-haut"><span class="f-ou">Installer l\u2019app</span>' +
       '<button type="button" class="f-fermer" data-i="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>' +
-      '<h2 class="f-titre" id="installation-titre">Shopping sur ton écran d\u2019accueil</h2>' +
+      '<h2 class="f-titre" id="installation-titre">Ma Petite Liste sur ton écran d\u2019accueil</h2>' +
       '<ol class="etapes">' + etapes.map(function (t, k) { return '<li><span>' + (k + 1) + '</span><div>' + t + '</div></li>'; }).join('') + '</ol>' +
       (autreAppli ? '<p class="note">Ce lien s\u2019est ouvert dans une autre app (Messenger, Instagram…) : touche d\u2019abord <b>« Ouvrir dans ' + (estIOS ? 'Safari' : 'Chrome') + ' »</b> (menu ⋯ ou ⋮), puis refais ces gestes.</p>' : '') +
       '<p class="note">Une fois installée, l\u2019app s\u2019ouvre en plein écran et marche même sans réseau.</p>' +

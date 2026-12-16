@@ -1,6 +1,6 @@
 {
-  "name": "Feel Good : Shopping",
-  "short_name": "Shopping",
+  "name": "Feel Good : Ma Petite Liste",
+  "short_name": "Ma Petite Liste",
   "description": "La liste de courses partagée en temps réel.",
   "lang": "fr",
   "start_url": "./",

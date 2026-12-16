@@ -1,4 +1,4 @@
-/* Feel Good : Shopping. Onglet « Recettes » : ajouter (photo, lien, main), ranger par catégorie, envoyer les ingrédients sur la liste.
+/* Feel Good : Ma Petite Liste. Onglet « Recettes » : ajouter (photo, lien, main), ranger par catégorie, envoyer les ingrédients sur la liste.
    Règle : on ne devine jamais. Ce qui est illisible ou absent est demandé à la personne.
    Recette = { n titre, cat, pers, ing:[lignes], prep, src, t date de modif, x supprimée }.
    Les recettes d'une liste sont synchronisées à part (ligne « <id>-recettes ») : la liste est relue toutes les 3 s, les recettes non. */
