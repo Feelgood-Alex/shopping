@@ -166,7 +166,7 @@ window.Recettes = function (app) {
     var url = m[0].replace(/^http:/, 'https:'), L = app.liste();
     v.id = null; v.msg = ''; v.occupe = 'Je lis la page…'; montrer('nouvelle');
     app.api('fusionner', { p_id: L.id, p_items: {} }).then(function () { return app.api('recette_lire', { p_id: L.id, p_url: url }); }).then(function (rep) {
-      if (rep.erreur === 'site') return formulaire({ src: url }, 'Ce site n’est pas pris en charge. Écris la recette, ou photographie-la.');
+      if (rep.erreur === 'site') return formulaire({ src: url }, 'Ce lien ne peut pas être lu. Copie l’adresse complète de la page (https://…), ou écris la recette.');
       var r = null;
       (rep.blocs || []).some(function (b) { try { r = chercherRecette(JSON.parse(b.replace(/[\u0000-\u001f]+/g, ' '))); } catch (e) { /* bloc illisible */ } return !!r; });
       if (!r) return formulaire({ src: url }, 'Je n’ai pas trouvé de recette sur cette page. Vérifie le lien, ou complète à la main.');
