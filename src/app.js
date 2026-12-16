@@ -1,7 +1,7 @@
 /* Feel Good : Shopping. Liste de courses partagée.
    1. Données  2. Synchro  3. Écrans (liste, ajouter, partager)  4. Actions  5. Démarrage
    Une liste = { id (clé secrète), nom, items:{ slug : { n nom, c rayon, q quantité (0 = pas sur la liste), d dans le caddie,
-   t date de modif, p produit perso, x masqué, b dernier achat, k nombre d'achats } }, sale:{ slug : 1 } (à envoyer) }. */
+   t date de modif, p produit perso, x masqué, b dernier achat, k nombre d'achats, m quantité venue des recettes } }, sale:{ slug : 1 } (à envoyer) }. */
 (function () {
   'use strict';
 
@@ -77,11 +77,21 @@
     var id = slug(nom);
     modifier(id, function (it) {
       if (!it.n) { it.n = nom; it.c = c; it.p = perso ? 1 : 0; }
+      if (!(it.q > 0)) it.m = '';
       it.q = it.q > 0 ? it.q : 1; it.d = false; it.x = false;
     });
     return id;
   }
-  function retirer(id) { modifier(id, function (it) { it.q = 0; it.d = false; }); }
+  function retirer(id) { modifier(id, function (it) { it.q = 0; it.d = false; it.m = ''; }); }
+  // ingrédient d'une recette : { id, n nom, c rayon, p perso, m quantité de la recette } ; les quantités de plusieurs recettes s'additionnent à l'écran
+  function ajouterIngredient(a) {
+    modifier(a.id, function (it) {
+      if (!it.n || (!(it.q > 0) && it.p)) { it.n = a.n; it.c = a.c; it.p = a.p ? 1 : 0; }
+      var deja = it.q > 0 ? it.m : '';
+      it.m = [deja, a.m].filter(Boolean).join(' + ').slice(0, 60);
+      it.q = it.q > 0 ? it.q : 1; it.d = false; it.x = false;
+    });
+  }
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 1600);
@@ -145,7 +155,7 @@
     return '<div class="ligne' + (it.d ? ' fait' : '') + '" style="--c:' + r.couleur + '">' +
       '<button class="coche" data-act="coche" data-id="' + o.id + '" aria-label="' + (it.d ? 'Remettre à acheter' : 'Mettre dans le caddie') + ' : ' + esc(it.n) + '">' +
       '<svg viewBox="0 0 24 24"><path d="M5 12.5L10 17.5L19 7"/></svg></button>' +
-      '<button class="nom" data-act="coche" data-id="' + o.id + '">' + esc(it.n) + '</button>' +
+      '<button class="nom" data-act="coche" data-id="' + o.id + '">' + esc(it.n) + (it.m ? '<small>' + esc(it.m) + '</small>' : '') + '</button>' +
       '<div class="qte"><button data-act="moins" data-id="' + o.id + '" aria-label="Moins">−</button><output>' + it.q + '</output>' +
       '<button data-act="plus" data-id="' + o.id + '" aria-label="Plus">+</button></div></div>';
   }
@@ -268,6 +278,8 @@
       $('#zone').innerHTML = zoneAjout();
       $('#rech-x').hidden = !ui.rech;
       document.querySelectorAll('#puces .puce').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.c === ui.rayon)); });
+    } else if (ui.vue === 'recettes') {
+      recettes.rendre(main);
     } else if (ui.vue === 'partager') {
       var a = document.activeElement;
       if (a && a.id === 'nom-liste') return;       // on ne touche pas à la page pendant la frappe
@@ -276,23 +288,28 @@
   }
   function aller(v) {
     ui.vue = v; ui.creation = false;
+    if (v === 'recettes') recettes.ouvrir();
     if (v !== 'ajouter') { ui.rech = ''; ui.rayon = 'tout'; }
     $('#vue').innerHTML = ''; rendre(); window.scrollTo(0, 0);
   }
+
+  var recettes = window.Recettes({ SYNC: SYNC, api: api, liste: liste, sauver: sauver, rendre: function () { rendre(); }, horloge: horloge, toast: toast,
+    esc: esc, norm: norm, slug: slug, candidats: candidats, rayons: rayons, rayon: rayon, ajouterIngredient: ajouterIngredient, vue: function () { return ui.vue; } });
 
   /* ---------- 4. Actions ---------- */
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, id = b.dataset.id, L = liste();
+    if (act.indexOf('rc-') === 0) { recettes.action(b); return; }
     switch (act) {
       case 'coche': tic(); modifier(id, function (it) { it.d = !it.d; }); break;
       case 'plus': modifier(id, function (it) { it.q = Math.min(99, it.q + 1); }); break;
-      case 'moins': modifier(id, function (it) { it.q -= 1; if (it.q <= 0) { it.q = 0; it.d = false; } }); break;
+      case 'moins': modifier(id, function (it) { it.q -= 1; if (it.q <= 0) { it.q = 0; it.d = false; it.m = ''; } }); break;
       case 'vider':
         if (!window.confirm('Retirer de la liste ce qui est dans le caddie ?')) break;
         Object.keys(L.items).forEach(function (k) {
           var it = L.items[k];
-          if (surListe(it) && it.d) modifier(k, function (x) { x.q = 0; x.d = false; x.b = Date.now(); x.k = (x.k || 0) + 1; });
+          if (surListe(it) && it.d) modifier(k, function (x) { x.q = 0; x.d = false; x.m = ''; x.b = Date.now(); x.k = (x.k || 0) + 1; });
         });
         toast('Caddie vidé'); break;
       case 'aller': aller(b.dataset.v); break;
@@ -393,7 +410,7 @@
     var ex = S.listes.filter(function (x) { return x.id === m[1]; })[0], neuve = false;
     if (!ex) { ex = nouvelleListe(nom.slice(0, 40), m[1]); S.listes.push(ex); neuve = true; }
     S.actif = ex.id;
-    S.listes = S.listes.filter(function (x) { return x === ex || Object.keys(x.items).length > 0; });   // la liste vide du premier lancement disparaît
+    S.listes = S.listes.filter(function (x) { return x === ex || Object.keys(x.items).length > 0 || Object.keys(x.rec || {}).length > 0; });   // la liste vide du premier lancement disparaît
     sauver(); majAdresse();
     ui.vue = 'liste'; rendre(); if (neuve && !silencieux) toast('Liste « ' + ex.nom + ' » rejointe'); cycle();
     return true;
