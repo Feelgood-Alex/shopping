@@ -29,6 +29,9 @@
     return out;
   }
   function rayon(c) { var l = rayons(); for (var i = 0; i < l.length; i++) if (l[i].id === c) return l[i]; return RAYONS.autre; }
+  // Archivage : un rayon archivé (clé « cache~<rayon> », champ z) ou un produit archivé (x) disparaît de « Ajouter » ; il reste retrouvable dans « Organiser ».
+  function rayonArchive(id) { var it = liste().items['cache~' + id]; return !!(it && it.z); }
+  function rayonsActifs() { return rayons().filter(function (r) { return !rayonArchive(r.id); }); }
   // rayons repliés : propre à chaque téléphone, séparément pour « Ma liste » (l:) et « Ajouter » (a:)
   var rep = {};
   try { rep = JSON.parse(localStorage.getItem('shopping-replies') || '{}') || {}; } catch (e) { rep = {}; }
@@ -37,12 +40,12 @@
     var k = vue + ':' + r.id, ferme = !!rep[k];
     return '<h2 class="rayon-titre"><button class="rt" data-act="plier" data-k="' + k + '" aria-expanded="' + !ferme + '">' + esc(r.nom) +
       (n != null ? '<span>' + n + '</span>' : '') + '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></button>' +
-      (r.perso && vue === 'a' ? '<button class="rx" data-act="suppr-rayon" data-id="' + r.id + '" aria-label="Supprimer le rayon ' + esc(r.nom) + '">×</button>' : '') + '</h2>';
+      (vue === 'a' && ui.org && r.id !== 'autre' ? '<button class="rx" data-act="arch-r" data-id="' + r.id + '" aria-label="Archiver le rayon ' + esc(r.nom) + '">Archiver</button>' : '') + '</h2>';
   }
   function barrePlier(vue, ids) {
-    if (ids.length < 2) return '';
     var tout = ids.every(function (id) { return rep[vue + ':' + id]; });
-    return '<div class="barre-plier"><button data-act="toutplier" data-v="' + vue + '" data-ids="' + ids.join(',') + '">' + (tout ? 'Tout déplier' : 'Tout replier') + '</button></div>';
+    return '<div class="barre-plier">' + (vue === 'a' ? '<button data-act="org">' + (ui.org ? 'Terminé' : 'Organiser') + '</button>' : '') +
+      (ids.length > 1 ? '<button data-act="toutplier" data-v="' + vue + '" data-ids="' + ids.join(',') + '">' + (tout ? 'Tout déplier' : 'Tout replier') + '</button>' : '') + '</div>';
   }
 
   /* ---------- 1. Données ---------- */
@@ -63,7 +66,7 @@
     S.actif = S.listes[0].id; return S.listes[0];
   }
 
-  var ui = { vue: 'liste', rech: '', rayon: 'tout', creation: false };
+  var ui = { vue: 'liste', rech: '', rayon: 'tout', creation: false, org: false };
   var cand = {};            // produits affichés dans « Ajouter » : slug -> { n, c, p }
 
   function modifier(id, fn) {
@@ -173,7 +176,7 @@
         '<p class="petit" style="margin-top:18px">Quelqu\u2019un t\u2019a invité ?</p><button class="btn clair" data-act="lien">J\u2019ai un lien d\u2019invitation</button></div>';
     }
     var groupes = parRayon(aprendre);
-    h += barrePlier('l', groupes.map(function (g) { return g.r.id; }));
+    if (groupes.length > 1) h += barrePlier('l', groupes.map(function (g) { return g.r.id; }));
     groupes.forEach(function (g) {
       h += '<section class="rayon' + (rep['l:' + g.r.id] ? ' ferme' : '') + '" style="--c:' + g.r.couleur + '">' + titreRayon(g.r, 'l', g.l.length) +
         '<div class="corps">' + g.l.map(htmlLigne).join('') + '</div></section>';
@@ -186,20 +189,30 @@
     return h;
   }
 
-  function candidats() {
+  // tous = true : aussi les produits archivés (pour reconnaître un ingrédient de recette)
+  function candidats(tous) {
     var L = liste(), m = {};
-    window.CATALOGUE.forEach(function (r) { r.produits.forEach(function (n) { m[slug(n)] = { n: n, c: r.id, p: 0 }; }); });
+    function cache(id, c) { var it = L.items[id]; return !tous && ((it && it.x) || rayonArchive(c)); }
+    window.CATALOGUE.forEach(function (r) { r.produits.forEach(function (n) { if (!cache(slug(n), r.id)) m[slug(n)] = { n: n, c: r.id, p: 0 }; }); });
     Object.keys(L.items).forEach(function (id) {
       var it = L.items[id];
-      if (it.p && !it.x) m[id] = { n: it.n, c: it.c, p: 1 };
+      if (it.p && (tous || !it.x) && !cache(id, it.c)) m[id] = { n: it.n, c: it.c, p: 1 };
     });
     return m;
   }
+  function archives() {
+    var L = liste();
+    var rs = rayons().filter(function (r) { return rayonArchive(r.id); });
+    var ps = Object.keys(L.items).filter(function (id) { var it = L.items[id]; return it.x && !it.r && it.n; })
+      .sort(function (a, b) { return L.items[a].n.localeCompare(L.items[b].n, 'fr'); });
+    return { rs: rs, ps: ps };
+  }
   function htmlTuile(id, c, L) {
     var it = L.items[id], sur = surListe(it), r = rayon(c.c);
+    if (ui.org) return '<div class="tw"><button class="tuile org" style="--c:' + r.couleur + '" data-act="arch-p" data-id="' + id + '" aria-label="Archiver ' + esc(c.n) + '">' +
+      '<span>' + esc(c.n) + '</span><i class="qb">−</i></button></div>';
     return '<div class="tw"><button class="tuile' + (sur ? ' sur' : '') + '" style="--c:' + r.couleur + '" data-act="tuile" data-id="' + id + '" aria-pressed="' + sur + '">' +
-      '<span>' + esc(c.n) + '</span>' + (sur ? '<i class="qb">' + (it.q > 1 ? '×' + it.q : '✓') + '</i>' : '') + '</button>' +
-      (c.p && !sur ? '<button class="perso" data-act="masquer" data-id="' + id + '" aria-label="Supprimer ' + esc(c.n) + ' du catalogue">×</button>' : '') + '</div>';
+      '<span>' + esc(c.n) + '</span>' + (sur ? '<i class="qb">' + (it.q > 1 ? '×' + it.q : '✓') + '</i>' : '') + '</button></div>';
   }
   function zoneAjout() {
     var L = liste(), q = norm(ui.rech); cand = candidats();
@@ -209,7 +222,7 @@
       ids.sort(function (a, b) { var sa = norm(cand[a].n).indexOf(q) === 0 ? 0 : 1, sb = norm(cand[b].n).indexOf(q) === 0 ? 0 : 1; return sa - sb || cand[a].n.localeCompare(cand[b].n, 'fr'); });
       if (!cand[slug(ui.rech)]) {
         h += ui.creation
-          ? '<div class="creer"><h3>« ' + esc(ui.rech.trim()) + ' » : quel rayon ?</h3><div class="puces">' + rayons().map(function (r) {
+          ? '<div class="creer"><h3>« ' + esc(ui.rech.trim()) + ' » : quel rayon ?</h3><div class="puces">' + rayonsActifs().map(function (r) {
             return '<button class="puce" style="border-color:' + r.couleur + '" data-act="creer" data-c="' + r.id + '">' + esc(r.nom) + '</button>'; }).join('') +
             '<button class="puce plus-rayon" data-act="nrayon">+ Nouveau rayon</button></div></div>'
           : '<div class="creer"><button class="btn plein" data-act="creation">+ Créer « ' + esc(ui.rech.trim()) + ' »</button></div>';
@@ -217,8 +230,10 @@
       h += ids.length ? '<div class="grille">' + ids.map(function (id) { return htmlTuile(id, cand[id], L); }).join('') + '</div>' : (ui.creation ? '' : '<div class="rien">Aucun produit de ce nom.</div>');
       return h;
     }
-    var rs = rayons(), ok = {}; rs.forEach(function (r) { ok[r.id] = 1; });
+    var rs = rayonsActifs(), ok = {}; rs.forEach(function (r) { ok[r.id] = 1; });
+    if (ui.rayon !== 'tout' && !ok[ui.rayon]) ui.rayon = 'tout';
     if (ui.rayon === 'tout') h += barrePlier('a', rs.map(function (r) { return r.id; }));
+    if (ui.org) h += '<p class="petit rc-note-org">Touche un produit ou un rayon pour l’archiver : il disparaît d’« Ajouter ». Tu peux le remettre en bas de page.</p>';
     rs.forEach(function (r) {
       if (ui.rayon !== 'tout' && ui.rayon !== r.id) return;
       var mine = ids.filter(function (id) { return (ok[cand[id].c] ? cand[id].c : 'autre') === r.id; });
@@ -231,6 +246,13 @@
       h += '<section class="rayon' + (rep['a:' + r.id] && ui.rayon === 'tout' ? ' ferme' : '') + '" style="--c:' + r.couleur + '">' + titreRayon(r, 'a', mine.length) + '<div class="corps"><div class="grille">' +
         mine.map(function (id) { return htmlTuile(id, cand[id], L); }).join('') + '</div></div></section>';
     });
+    if (ui.org && ui.rayon === 'tout') {
+      var ar = archives();
+      h += '<section class="archives"><h2 class="rayon-titre">Archivés</h2>' + (ar.rs.length || ar.ps.length
+        ? '<div class="puces wrap">' + ar.rs.map(function (r) { return '<button class="puce" data-act="rest-r" data-id="' + r.id + '">↺ Rayon ' + esc(r.nom) + '</button>'; }).join('') +
+          ar.ps.map(function (id) { return '<button class="puce" data-act="rest-p" data-id="' + id + '">↺ ' + esc(L.items[id].n) + '</button>'; }).join('') + '</div>'
+        : '<p class="petit">Rien d’archivé pour l’instant.</p>') + '</section>';
+    }
     return h;
   }
   function coquilleAjout() {
@@ -238,7 +260,7 @@
       '<input id="rech" type="text" inputmode="search" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" placeholder="Chercher ou écrire un produit" value="' + esc(ui.rech) + '" aria-label="Chercher ou ajouter un produit">' +
       '<button id="rech-x" aria-label="Effacer"' + (ui.rech ? '' : ' hidden') + '><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>' +
       '<div class="puces" id="puces"><button class="puce" data-act="rayon" data-c="tout" aria-pressed="' + (ui.rayon === 'tout') + '">Tout</button>' +
-      rayons().map(function (r) { return '<button class="puce" data-act="rayon" data-c="' + r.id + '" aria-pressed="' + (ui.rayon === r.id) + '">' + esc(r.nom) + '</button>'; }).join('') +
+      rayonsActifs().map(function (r) { return '<button class="puce" data-act="rayon" data-c="' + r.id + '" aria-pressed="' + (ui.rayon === r.id) + '">' + esc(r.nom) + '</button>'; }).join('') +
       '<button class="puce plus-rayon" data-act="nrayon">+ Rayon</button></div></div>' +
       '<div id="zone"></div>';
   }
@@ -274,7 +296,7 @@
     p.hidden = !n; p.textContent = n;
     majSynchro();
     if (ui.vue === 'ajouter') {
-      if (!$('#rech') || $('#puces').children.length !== rayons().length + 2) { var ancien = $('#rech') && document.activeElement === $('#rech'); main.innerHTML = coquilleAjout(); if (ancien) $('#rech').focus(); }
+      if (!$('#rech') || $('#puces').children.length !== rayonsActifs().length + 2) { var ancien = $('#rech') && document.activeElement === $('#rech'); main.innerHTML = coquilleAjout(); if (ancien) $('#rech').focus(); }
       $('#zone').innerHTML = zoneAjout();
       $('#rech-x').hidden = !ui.rech;
       document.querySelectorAll('#puces .puce').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.c === ui.rayon)); });
@@ -287,14 +309,14 @@
     } else main.innerHTML = vueListe();
   }
   function aller(v) {
-    ui.vue = v; ui.creation = false;
+    ui.vue = v; ui.creation = false; ui.org = false;
     if (v === 'recettes') recettes.ouvrir();
     if (v !== 'ajouter') { ui.rech = ''; ui.rayon = 'tout'; }
     $('#vue').innerHTML = ''; rendre(); window.scrollTo(0, 0);
   }
 
   var recettes = window.Recettes({ SYNC: SYNC, api: api, liste: liste, sauver: sauver, rendre: function () { rendre(); }, horloge: horloge, toast: toast,
-    esc: esc, norm: norm, slug: slug, candidats: candidats, rayons: rayons, rayon: rayon, ajouterIngredient: ajouterIngredient, vue: function () { return ui.vue; } });
+    esc: esc, norm: norm, slug: slug, candidats: function () { return candidats(true); }, rayons: rayonsActifs, rayon: rayon, ajouterIngredient: ajouterIngredient, vue: function () { return ui.vue; } });
 
   /* ---------- 4. Actions ---------- */
   document.addEventListener('click', function (e) {
@@ -318,9 +340,18 @@
         if (surListe(L.items[id])) { retirer(id); toast('Retiré : ' + cand[id].n); }
         else { ajouter(cand[id].n, cand[id].c, cand[id].p); toast('Ajouté : ' + cand[id].n); }
         break;
-      case 'masquer':
-        if (window.confirm('Supprimer « ' + cand[id].n + ' » du catalogue ?')) modifier(id, function (it) { it.x = true; it.q = 0; it.d = false; });
+      case 'org': ui.org = !ui.org; rendre(); break;
+      case 'arch-p':
+        var np = cand[id];
+        modifier(id, function (it) { if (!it.n) { it.n = np.n; it.c = np.c; it.p = np.p ? 1 : 0; } it.x = true; it.q = 0; it.d = false; it.m = ''; });
+        toast('Archivé : ' + np.n); break;
+      case 'rest-p': modifier(id, function (it) { it.x = false; }); toast('Remis : ' + L.items[id].n); break;
+      case 'arch-r':
+        if (window.confirm('Archiver le rayon « ' + rayon(id).nom + ' » ? Il disparaît d’« Ajouter » (ce qui est déjà sur ta liste reste). Tu pourras le remettre.')) {
+          modifier('cache~' + id, function (it) { it.z = 1; it.q = 0; }); if (ui.rayon === id) ui.rayon = 'tout'; rendre(); toast('Rayon archivé');
+        }
         break;
+      case 'rest-r': modifier('cache~' + id, function (it) { it.z = 0; }); toast('Rayon remis'); break;
       case 'rayon': ui.rayon = b.dataset.c; rendre(); window.scrollTo(0, 0); break;
       case 'creation': ui.creation = true; rendre(); break;
       case 'creer': creerProduit(b.dataset.c); break;
