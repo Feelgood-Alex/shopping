@@ -245,3 +245,8 @@ textarea.rc-champ{resize:vertical}
 .tuto-pied{display:flex;gap:10px}
 .tuto-pied .btn{flex:1}
 .tuto-pied .btn[hidden]{display:none}
+
+/* Lien à copier dans l'étape 1 du guide d'installation */
+.lien-copie{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.lien-copie code{flex:1 1 180px;min-width:0;word-break:break-all;font-size:13px;background:#fff;border-radius:8px;padding:8px 10px;color:var(--nuit)}
+.lien-copie button{flex:none;height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--nuit);color:var(--acc);font-family:var(--bc);font-weight:800;font-size:15px;letter-spacing:.5px;text-transform:uppercase}

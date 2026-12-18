@@ -510,6 +510,9 @@
       'Touche <b>« Installer l\u2019application »</b> ou <b>« Ajouter à l\u2019écran d\u2019accueil »</b>.',
       'Confirme : l\u2019icône Ma Petite Liste apparaît sur ton écran.'
     ];
+    // Le lien est donné dans l'étape 1 avec un bouton Copier (on le colle dans Safari / Chrome). Il garde la liste en cours dans l'adresse.
+    var lienApp = location.origin + location.pathname + (location.hash || '');
+    etapes[0] += '<div class="lien-copie"><code>' + esc(location.origin + location.pathname) + '</code><button type="button" data-i="copier" data-lien="' + esc(lienApp) + '">Copier le lien</button></div>';
     dlgInstall.innerHTML = '<div class="f-corps"><div class="f-haut"><span class="f-ou">Installer l\u2019app</span>' +
       '<button type="button" class="f-fermer" data-i="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>' +
       '<h2 class="f-titre" id="installation-titre">Ma Petite Liste sur ton écran d\u2019accueil</h2>' +
@@ -519,7 +522,20 @@
       (estIOS && !estIPad ? '<div class="fleche-bas" aria-hidden="true">↓</div>' : '') + '</div>';
     dlgInstall.showModal();
   }
-  dlgInstall.addEventListener('click', function (e) { if (e.target === dlgInstall || e.target.closest('[data-i="fermer"]')) dlgInstall.close(); });
+  function copierRepli(t) {
+    var x = document.createElement('textarea'); x.value = t; x.style.position = 'fixed'; x.style.opacity = '0';
+    document.body.appendChild(x); x.select(); try { document.execCommand('copy'); } catch (e) { /* sans effet */ } x.remove();
+  }
+  dlgInstall.addEventListener('click', function (e) {
+    var cp = e.target.closest('[data-i="copier"]');
+    if (cp) {
+      var ok = function () { cp.textContent = 'Lien copié ✓'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cp.dataset.lien).then(ok, function () { copierRepli(cp.dataset.lien); ok(); });
+      else { copierRepli(cp.dataset.lien); ok(); }
+      return;
+    }
+    if (e.target === dlgInstall || e.target.closest('[data-i="fermer"]')) dlgInstall.close();
+  });
   btnInstaller.hidden = !installable();
   // iPhone : le guide s'ouvre tout seul la première fois (Apple ne permet pas mieux)
   // Première visite : le tutoriel s'ouvre d'abord (sa dernière page propose l'installation). Sinon, iPhone : le guide d'installation, une fois.
