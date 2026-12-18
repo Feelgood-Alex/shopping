@@ -280,6 +280,7 @@
       h += '<section class="carte alerte"><h2>Partage pas encore branché</h2><p>Pour l’instant la liste reste sur ce téléphone. Pour la partager en direct, il faut brancher la synchronisation (un compte Supabase gratuit, 10 minutes, une seule fois) : les étapes sont dans le fichier CLAUDE.md du projet.</p></section>';
     }
     if (installable()) h += '<section class="carte" style="--c:#2EE07A"><h2>Sur ton écran d\u2019accueil</h2><p>Une icône Ma Petite Liste, comme une vraie appli, qui marche même sans réseau.</p><button class="btn" data-act="installer">Installer</button></section>';
+    h += '<section class="carte" style="--c:#A6E22E"><h2>Comment ça marche</h2><p>Un petit tutoriel pour tout comprendre, en quelques écrans.</p><button class="btn clair" data-act="tuto">Revoir le tutoriel</button></section>';
     h += '<section class="carte" style="--c:#FFB020"><h2>Cette liste</h2><div class="nom-liste"><input id="nom-liste" value="' + esc(L.nom) + '" maxlength="40" aria-label="Nom de la liste"><button class="btn clair" data-act="renommer">OK</button></div>' +
       '<div class="mes-listes">' + S.listes.map(function (x) { return '<button data-act="choisir" data-id="' + x.id + '" aria-current="' + (x.id === S.actif) + '"><span>' + esc(x.nom) + '</span></button>'; }).join('') + '</div>' +
       '<button class="btn clair" data-act="nouvelle">+ Nouvelle liste</button><button class="btn clair" data-act="lien">J\u2019ai un lien</button>' +
@@ -317,6 +318,9 @@
 
   var recettes = window.Recettes({ SYNC: SYNC, api: api, liste: liste, sauver: sauver, rendre: function () { rendre(); }, horloge: horloge, toast: toast,
     esc: esc, norm: norm, slug: slug, candidats: function () { return candidats(true); }, rayons: rayonsActifs, rayon: rayon, ajouterIngredient: ajouterIngredient, vue: function () { return ui.vue; } });
+
+  var tuto = window.Tuto({ installable: function () { return installable(); }, installer: function () { lancerInstallation(); } });
+  window.MPL = { tuto: tuto.ouvrir };
 
   /* ---------- 4. Actions ---------- */
   document.addEventListener('click', function (e) {
@@ -383,6 +387,7 @@
         break;
       case 'copier': copier(); break;
       case 'installer': lancerInstallation(); break;
+      case 'tuto': tuto.ouvrir(); break;
       case 'plus-tard': localStorage.setItem('shopping-bandeau', String(Date.now())); rendre(); break;
       case 'lien':
         var t = window.prompt('Colle ici le lien d\u2019invitation reçu :', '');
@@ -508,7 +513,9 @@
   dlgInstall.addEventListener('click', function (e) { if (e.target === dlgInstall || e.target.closest('[data-i="fermer"]')) dlgInstall.close(); });
   btnInstaller.hidden = !installable();
   // iPhone : le guide s'ouvre tout seul la première fois (Apple ne permet pas mieux)
-  if (estIOS && installable() && !localStorage.getItem('shopping-guide-vu')) setTimeout(guideInstallation, 900);
+  // Première visite : le tutoriel s'ouvre d'abord (sa dernière page propose l'installation). Sinon, iPhone : le guide d'installation, une fois.
+  if (!tuto.vu()) setTimeout(tuto.ouvrir, 700);
+  else if (estIOS && installable() && !localStorage.getItem('shopping-guide-vu')) setTimeout(guideInstallation, 900);
 
   if (!rejoindre()) { majAdresse(); rendre(); cycle(); }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
