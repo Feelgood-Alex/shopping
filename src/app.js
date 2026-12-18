@@ -279,7 +279,9 @@
     } else {
       h += '<section class="carte alerte"><h2>Partage pas encore branché</h2><p>Pour l’instant la liste reste sur ce téléphone. Pour la partager en direct, il faut brancher la synchronisation (un compte Supabase gratuit, 10 minutes, une seule fois) : les étapes sont dans le fichier CLAUDE.md du projet.</p></section>';
     }
-    if (installable()) h += '<section class="carte" style="--c:#2EE07A"><h2>Sur ton écran d\u2019accueil</h2><p>Une icône Ma Petite Liste, comme une vraie appli, qui marche même sans réseau.</p><button class="btn" data-act="installer">Installer</button></section>';
+    if (installable() || ordinateur()) h += '<section class="carte" style="--c:#2EE07A"><h2>' + (bureau ? 'Sur ton ordinateur' : 'Sur ton écran d\u2019accueil') + '</h2><p>' +
+      (bureau ? 'Un vrai programme : sa propre fenêtre, une icône dans le menu Démarrer ou le Dock, et la même liste en direct que sur les téléphones.' : 'Une icône Ma Petite Liste, comme une vraie appli, qui marche même sans réseau.') +
+      '</p><button class="btn" data-act="installer">' + (invite || !bureau ? 'Installer' : 'Comment faire') + '</button></section>';
     h += '<section class="carte" style="--c:#A6E22E"><h2>Comment ça marche</h2><p>Un petit tutoriel pour tout comprendre, en quelques écrans.</p><button class="btn clair" data-act="tuto">Revoir le tutoriel</button></section>';
     h += '<section class="carte" style="--c:#FFB020"><h2>Cette liste</h2><div class="nom-liste"><input id="nom-liste" value="' + esc(L.nom) + '" maxlength="40" aria-label="Nom de la liste"><button class="btn clair" data-act="renommer">OK</button></div>' +
       '<div class="mes-listes">' + S.listes.map(function (x) { return '<button data-act="choisir" data-id="' + x.id + '" aria-current="' + (x.id === S.actif) + '"><span>' + esc(x.nom) + '</span></button>'; }).join('') + '</div>' +
@@ -471,6 +473,9 @@
   var UA = navigator.userAgent;
   var estIPad = /iPad/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var estIOS = /iPhone|iPod/.test(UA) || estIPad;
+  var bureau = !estIOS && !/Android|Mobi/i.test(UA);
+  // Ordinateur avec un navigateur (et pas l'app Mac, dont l'identifiant n'a ni Safari ni Chrome) : on propose toujours l'installation
+  function ordinateur() { return bureau && /^https?:$/.test(location.protocol) && !estInstallee() && /Chrome|Edg\/|Safari|Firefox/.test(UA); }
   function estInstallee() { return !!window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
   function installable() { return /^https?:$/.test(location.protocol) && !estInstallee() && (estIOS || !!invite || navigator.maxTouchPoints > 0); }
   function majBoutonInstaller() { btnInstaller.hidden = !installable(); if (ui.vue === 'liste' || ui.vue === 'partager') rendre(); }
@@ -490,7 +495,11 @@
   function guideInstallation() {
     localStorage.setItem('shopping-guide-vu', '1');
     var autreAppli = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|LinkedInApp|Twitter|GSA\//i.test(UA);
-    var etapes = estIOS ? [
+    var etapes = bureau ? [
+      'Ouvre ce lien dans <b>Edge</b> ou <b>Chrome</b> (sur Mac : <b>Safari</b> convient aussi).',
+      'Clique sur l\u2019icône <b>Installer</b> à droite de la barre d\u2019adresse (un écran avec une flèche). Sinon : menu <b>⋯</b> ou <b>⋮</b>, puis <b>« Applications »</b> et <b>« Installer »</b> (Safari : menu <b>Fichier</b>, <b>« Ajouter au Dock »</b>).',
+      'Confirme. Ma Petite Liste s\u2019ouvre dans sa propre fenêtre ; retrouve-la dans le menu <b>Démarrer</b> (Windows) ou le <b>Dock</b>. Tu peux l\u2019épingler à la barre des tâches.'
+    ] : estIOS ? [
       'Ouvre le lien dans <b>Safari</b>. Pas dans Messages, WhatsApp ou Mail : ces apps ouvrent le lien dans une mini-fenêtre sans l\u2019option.',
       'Touche <b>Partager</b> <i class="partager-ico"></i> ' + (estIPad ? 'en haut' : 'en bas') + ' de l\u2019écran.',
       'Touche <b>« Sur l\u2019écran d\u2019accueil »</b> (si tu ne le vois pas : <b>« Afficher plus »</b> d\u2019abord).',

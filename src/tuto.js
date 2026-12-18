@@ -42,6 +42,7 @@ window.Tuto = function (app) {
         'Tu as reçu un lien ? Touche <b>« J’ai un lien d’invitation »</b> et colle-le.']),
       slide('#2EE07A', ico.coche, 'Toujours sur toi', [
         'Mets l’icône sur ton écran d’accueil : un toucher et la liste s’ouvre, même sans réseau (sauf lire un lien de recette ou une photo).',
+        'Sur ordinateur (PC ou Mac) : onglet <b>Partager</b>, carte <b>« Sur ton ordinateur »</b>.',
         'Pour revoir ce tutoriel : onglet <b>Partager</b>, <b>« Comment ça marche »</b>.'], inst)
     ];
   }
