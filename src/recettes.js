@@ -79,6 +79,8 @@ window.Recettes = function (app) {
     return entete('Nouvelle recette') + (v.msg ? '<p class="rc-msg" role="alert">' + esc(v.msg) + '</p>' : '') +
       '<section class="carte" style="--c:#FF8A1F"><h2>Depuis un lien</h2><p>Marmiton (bouton Partager, puis Copier le lien), 750g, CuisineAZ…</p>' +
       '<input class="lien" id="rc-url" type="url" inputmode="url" placeholder="Colle le lien ici" aria-label="Lien de la recette"><button class="btn" data-act="rc-url">Lire la recette</button></section>' +
+      '<section class="carte" style="--c:#A6E22E"><h2>Depuis du texte copié</h2><p>Un site bloque le lien ? Sur la page, sélectionne la recette, copie-la, puis colle-la ici.</p>' +
+      '<textarea class="rc-champ" id="rc-texte" rows="5" placeholder="Colle le texte de la recette ici" aria-label="Texte de la recette"></textarea><button class="btn" data-act="rc-texte">Lire le texte</button></section>' +
       '<section class="carte" style="--c:#FFB020"><h2>Depuis une photo</h2><p>Cadre seulement la liste des ingrédients, bien à plat et bien éclairée. La préparation se photographie ensuite.</p>' +
       '<label class="btn rc-photo">Photo des ingrédients<input type="file" accept="image/*" data-photo="ing"></label></section>' +
       '<section class="carte" style="--c:#2EE07A"><h2>À la main</h2><button class="btn clair" data-act="rc-main">Écrire la recette</button></section>';
@@ -167,7 +169,7 @@ window.Recettes = function (app) {
     v.id = null; v.msg = ''; v.occupe = 'Je lis la page…'; montrer('nouvelle');
     app.api('fusionner', { p_id: L.id, p_items: {} }).then(function () { return app.api('recette_lire', { p_id: L.id, p_url: url }); }).then(function (rep) {
       if (rep.erreur === 'site') return formulaire({ src: url }, 'Ce lien ne peut pas être lu. Copie l’adresse complète de la page (https://…), ou écris la recette.');
-      if (rep.erreur === 'page') return formulaire({ src: url }, 'Ce site refuse la lecture automatique de ses pages (c’est le cas de certains blogs). Prends la recette en photo ou en capture d’écran, ou complète à la main : le lien est gardé.');
+      if (rep.erreur === 'page') return formulaire({ src: url }, 'Ce site refuse la lecture automatique de ses pages (c’est le cas de certains blogs). Copie le texte de la recette et colle-le dans « Depuis du texte copié », ou prends une photo : le lien est gardé.');
       var r = null;
       (rep.blocs || []).some(function (b) { try { r = chercherRecette(JSON.parse(b.replace(/[\u0000-\u001f]+/g, ' '))); } catch (e) { /* bloc illisible */ } return !!r; });
       if (!r) return formulaire({ src: url }, 'Je n’ai pas trouvé de recette sur cette page. Vérifie le lien, ou complète à la main.');
@@ -181,6 +183,28 @@ window.Recettes = function (app) {
     }).catch(function () { v.occupe = ''; v.msg = 'Impossible de lire le lien (pas de réseau ?). Réessaie, ou écris la recette.'; montrer('nouvelle'); });
   }
 
+  // Texte collé : « Ingrédients » ouvre la liste, « Préparation / Étapes » ouvre les étapes. Rien n'est deviné : tout est relu dans le formulaire.
+  function lireTexte(brut) {
+    var l = String(brut || '').replace(/\r/g, '').split('\n').map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    if (!l.length) { v.msg = 'Colle d’abord le texte de la recette.'; return montrer('nouvelle'); }
+    var iIng = -1, iPrep = -1;
+    l.forEach(function (x, i) {
+      var n = app.norm(x.replace(/[:：]$/, ''));
+      if (iIng < 0 && /^ingredients?( .{0,25})?$/.test(n)) iIng = i;
+      else if (iIng >= 0 && iPrep < 0 && /^(preparation|etapes?|instructions?|la recette|deroulement|realisation|methode)( .{0,25})?$/.test(n)) iPrep = i;
+    });
+    var titre = '', ing, prep = '';
+    if (iIng >= 0) {
+      if (iIng > 0 && l[0].length < 90) titre = l[0];
+      ing = l.slice(iIng + 1, iPrep >= 0 ? iPrep : l.length);
+      if (iPrep >= 0) prep = l.slice(iPrep + 1).join('\n\n');
+    } else { ing = l; }
+    var lignes = ing.map(function (x) { return { t: x.replace(/^[\s•▢☐□*·–—-]+/, '').trim(), doute: iIng < 0 }; }).filter(function (x) { return x.t; });
+    v.id = null;
+    formulaire({ titre: titre, lignes: lignes, prep: prep }, iIng < 0
+      ? 'Je n’ai pas trouvé le mot « Ingrédients » : tout le texte est dans les ingrédients. Trie les lignes, retire ce qui n’en est pas, puis écris ou colle la préparation.'
+      : 'Relis tout : titre, ingrédients et préparation viennent du texte collé. Choisis la catégorie.');
+  }
   function chargerOCR() {
     if (window.Tesseract) return Promise.resolve();
     return new Promise(function (ok, non) { var s = document.createElement('script'); s.src = OCR; s.onload = ok; s.onerror = non; document.head.appendChild(s); });
@@ -231,6 +255,7 @@ window.Recettes = function (app) {
       case 'ouvrir': v.id = b.dataset.id; v.choix = {}; montrer('detail'); break;
       case 'main': v.id = null; formulaire({}); break;
       case 'url': lireLien($('#rc-url').value); break;
+      case 'texte': lireTexte($('#rc-texte').value); break;
       case 'cat': v.f.cat = b.dataset.c; redessiner(); break;
       case 'ok': v.f.lignes[k].doute = false; redessiner(); break;
       case 'oter': v.f.lignes.splice(k, 1); redessiner(); break;

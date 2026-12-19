@@ -33,7 +33,7 @@ window.Tuto = function (app) {
       slide('#A6E22E', ico.livre, 'Recettes', [
         'Onglet <b>Recettes</b> : enregistre une recette depuis un <b>lien</b> (Marmiton…), une <b>photo</b> ou à la main, rangée par catégorie.',
         '<b>« Ajouter à la liste de courses »</b> : décoche ce que tu as déjà, le reste part sur la liste.',
-        'Certains sites bloquent la lecture d’un lien : dans ce cas, utilise une <b>photo ou une capture d’écran</b> de la recette.',
+        'Un site bloque la lecture du lien ? Copie le texte de la recette et colle-le dans <b>« Depuis du texte copié »</b> (ou prends une photo).',
         'L’appli ne devine rien : ce qui est mal lu ou manquant te est demandé. Relis toujours avant d’enregistrer.']),
       slide('#FFD43B', ico.plus, 'Mettre de l’ordre', [
         'Il y a des produits ou des rayons que vous n’achetez jamais ? Dans <b>Ajouter</b>, touche <b>« Organiser »</b>.',
