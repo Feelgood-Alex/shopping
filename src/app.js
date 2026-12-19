@@ -200,10 +200,6 @@
       '<input id="rech-l" type="text" inputmode="search" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" placeholder="Ajouter un produit" value="' + esc(ui.rechL) + '" aria-label="Chercher ou ajouter un produit">' +
       '<button id="rech-lx" aria-label="Effacer"' + (ui.rechL ? '' : ' hidden') + '><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>' +
       '<div id="sug" class="sugs">' + suggestionsListe() + '</div></div>';
-    var pc = tous.length ? Math.round(caddie.length / tous.length * 100) : 0;
-    h += '<section class="resume" style="--acc:#FFB020"><div class="resume-ligne"><div class="resume-nom">' + esc(L.nom) + '</div></div>' +
-      '<div class="resume-etat">' + (tous.length ? aprendre.length + ' à prendre · ' + caddie.length + ' dans le caddie' : 'Liste vide') + '</div>' +
-      '<div class="jauge" aria-hidden="true"><i style="width:' + pc + '%"></i></div></section>';
     if (!tous.length) {
       return h + '<div class="vide"><h2>Rien à acheter</h2><p>Ajoute les produits dont vous avez besoin\u00a0:<br>tout ce que vous prenez d’habitude est déjà rangé par rayon.</p>' +
         '<button class="btn" data-act="aller" data-v="ajouter">Ajouter des produits</button>' +
