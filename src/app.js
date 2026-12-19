@@ -348,7 +348,11 @@
   var recettes = window.Recettes({ SYNC: SYNC, api: api, liste: liste, sauver: sauver, rendre: function () { rendre(); }, horloge: horloge, toast: toast,
     esc: esc, norm: norm, slug: slug, candidats: function () { return candidats(true); }, rayons: rayonsActifs, rayon: rayon, ajouterIngredient: ajouterIngredient, vue: function () { return ui.vue; } });
 
-  var taches = window.Taches({ SYNC: SYNC, api: api, liste: liste, sauver: sauver, rendre: function () { rendre(); }, horloge: horloge, toast: toast, esc: esc, vue: function () { return ui.vue; } });
+  var agenda = null;
+  var taches = window.Taches({ SYNC: SYNC, api: api, liste: liste, sauver: sauver, rendre: function () { rendre(); }, horloge: horloge, toast: toast, esc: esc, vue: function () { return ui.vue; },
+    agenda: function () { return agenda; } });
+  agenda = window.Agenda({ SYNC: SYNC, api: api, liste: liste, modifier: modifier, rendre: function () { rendre(); }, esc: esc, vue: function () { return ui.vue; },
+    mode: function () { return taches.mode(); }, tachesDatees: function () { return taches.datees(); } });
 
   var tuto = window.Tuto({ installable: function () { return installable(); }, installer: function () { lancerInstallation(); } });
   window.MPL = { tuto: tuto.ouvrir };
@@ -359,6 +363,7 @@
     var act = b.dataset.act, id = b.dataset.id, L = liste();
     if (act.indexOf('rc-') === 0) { recettes.action(b); return; }
     if (act.indexOf('tc-') === 0) { taches.action(b); return; }
+    if (act.indexOf('ag-') === 0) { agenda.action(b); return; }
     switch (act) {
       case 'coche': tic(); modifier(id, function (it) { it.d = !it.d; }); break;
       case 'plus': modifier(id, function (it) { it.q = Math.min(99, it.q + 1); }); break;

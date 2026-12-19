@@ -5,7 +5,7 @@
 window.Taches = function (app) {
   'use strict';
   var esc = app.esc, $ = function (s) { return document.querySelector(s); };
-  var v = { qui: 'tous', nv: { n: '', w: '', e: '' } };
+  var v = { mode: 'taches', qui: 'tous', nv: { n: '', w: '', e: '' } };
 
   function donnees() { var L = app.liste(); L.tac = L.tac || {}; L.tsale = L.tsale || {}; return L; }
 
@@ -69,12 +69,21 @@ window.Taches = function (app) {
       (lab && !r.f ? '<a class="agenda" href="' + lienAgenda(r) + '" target="_blank" rel="noopener">+ Google Agenda</a>' : '') + '</div></div>' +
       '<button class="tc-x" data-act="tc-suppr" data-id="' + i + '" aria-label="Supprimer">×</button></div>';
   }
+  function segment() {
+    return '<div class="seg" role="tablist"><button data-act="tc-mode" data-m="taches" aria-pressed="' + (v.mode === 'taches') + '">À faire</button>' +
+      '<button data-act="tc-mode" data-m="agenda" aria-pressed="' + (v.mode === 'agenda') + '">Agenda</button></div>';
+  }
   function dessiner(main) {
+    if (v.mode === 'agenda') {
+      var ag = $('#ag');
+      if (!ag) { main.innerHTML = segment() + '<div id="ag"></div>'; ag = $('#ag'); }
+      app.agenda().rendre(ag); return;
+    }
     var L = donnees(), pers = personnes();
     var ids = Object.keys(L.tac).filter(function (i) { var r = L.tac[i]; return i !== 'pers~' && !r.x; });
     if (v.qui !== 'tous' && v.qui !== 'fait' && pers.indexOf(v.qui) < 0) v.qui = 'tous';
     var a = document.activeElement; if (a && (a.id === 'tc-n' || a.id === 'tc-e')) return;
-    var h = '<form class="tc-neuf" id="tc-form" autocomplete="off"><input id="tc-n" type="text" enterkeyhint="done" maxlength="80" value="' + esc(v.nv.n) + '" placeholder="Une chose à faire : colis, cantine…" aria-label="Nouvelle tâche">' +
+    var h = segment() + '<form class="tc-neuf" id="tc-form" autocomplete="off"><input id="tc-n" type="text" enterkeyhint="done" maxlength="80" value="' + esc(v.nv.n) + '" placeholder="Une chose à faire : colis, cantine…" aria-label="Nouvelle tâche">' +
       '<div class="tc-opts"><label>Qui ?<select id="tc-w"><option value="">Tout le monde</option>' + pers.map(function (p) { return '<option' + (v.nv.w === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') +
       '<option value="+">+ Nouvelle personne…</option></select></label><label>Pour quand ?<input id="tc-e" type="date" value="' + esc(v.nv.e) + '"></label></div>' +
       '<button class="btn plein" type="submit">+ Ajouter la tâche</button></form>';
@@ -98,7 +107,8 @@ window.Taches = function (app) {
 
   function action(b) {
     var a = b.dataset.act.slice(3), id = b.dataset.id, L = donnees();
-    if (a === 'qui') { v.qui = b.dataset.q; app.rendre(); }
+    if (a === 'mode') { v.mode = b.dataset.m; $('#vue').innerHTML = ''; if (v.mode === 'agenda') app.agenda().ouvrir(); app.rendre(); }
+    else if (a === 'qui') { v.qui = b.dataset.q; app.rendre(); }
     else if (a === 'coche') enregistrer(id, function (r) { r.f = r.f ? 0 : 1; });
     else if (a === 'suppr') { if (window.confirm('Supprimer « ' + L.tac[id].n + ' » ?')) enregistrer(id, function (r) { r.x = 1; }); }
     else if (a === 'vider') {
@@ -134,7 +144,9 @@ window.Taches = function (app) {
 
   return {
     rendre: dessiner, action: action,
-    ouvrir: function () { v.qui = 'tous'; synchro(); },
+    ouvrir: function () { v.qui = 'tous'; synchro(); if (v.mode === 'agenda') app.agenda().ouvrir(); },
+    mode: function () { return v.mode; },
+    datees: function () { var L = donnees(); return Object.keys(L.tac).filter(function (i) { var r = L.tac[i]; return i !== 'pers~' && !r.x && !r.f && r.e; }).map(function (i) { return L.tac[i]; }); },
     // nombre de tâches à faire, pour la pastille de l'onglet
     nb: function () { var L = donnees(); return Object.keys(L.tac).filter(function (i) { var r = L.tac[i]; return i !== 'pers~' && !r.x && !r.f && r.e && jours(r.e) <= 0; }).length; }
   };

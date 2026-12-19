@@ -36,7 +36,7 @@ window.Tuto = function (app) {
       slide('#FFD43B', ico.plus, 'Mettre de l’ordre', [
         'Il y a des produits ou des rayons que vous n’achetez jamais ? Dans <b>Ajouter</b>, touche <b>« Organiser »</b>.',
         'Les flèches <b>↑ ↓</b> rangent les rayons comme vous voulez (les croquettes avant les fruits !). <b>« Masquer »</b> cache un rayon inutile, et <b>« + Autre magasin »</b> crée un rayon pour ce qu’il faut acheter ailleurs.',
-        'Touche un produit pour l’archiver. Rien n’est perdu : tout se remet depuis <b>« Archivés et masqués »</b>, en bas. Les <b>Tâches</b> (colis, cantine…) ont leur onglet.']),
+        'Touche un produit pour l’archiver. Rien n’est perdu : tout se remet depuis <b>« Archivés et masqués »</b>, en bas. Les <b>Tâches</b> (colis, cantine…) ont leur onglet, avec un <b>Agenda</b> relié à Google Agenda (le guide est dans l’appli).']),
       slide('#FF8A1F', ico.gens, 'Inviter quelqu’un', [
         'Onglet <b>Partager</b> : touche <b>« Envoyer le lien »</b>. La personne l’ouvre et rejoint votre liste.',
         'Qui a ce lien peut modifier la liste : ne le publie pas.',
