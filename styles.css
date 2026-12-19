@@ -34,14 +34,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .synchro[data-etat="hors"] i{background:#FF8A1F}
 .synchro[data-etat="attente"] i{background:#FFB020}
 
-.onglets{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);
+.onglets{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);
   height:calc(var(--bas) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--trait-gris)}
 .onglets a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--gris);text-decoration:none;
   font-family:var(--bc);font-weight:800;font-size:14px;letter-spacing:.6px;text-transform:uppercase}
 .onglets svg{width:26px;height:26px}
 .onglets a[aria-current="page"]{color:var(--nuit)}
 .onglets a[aria-current="page"]::before{content:"";position:absolute;top:0;width:38px;height:4px;background:var(--acc);transform:skewX(-20deg);border-radius:0 0 2px 2px}
-.onglets a[data-onglet="recettes"]{--acc:#FFB020}.onglets a[data-onglet="ajouter"]{--acc:#2EE07A}.onglets a[data-onglet="partager"]{--acc:#FF8A1F}
+.onglets a[data-onglet="recettes"]{--acc:#FFB020}.onglets a[data-onglet="taches"]{--acc:#14B88A}.onglets a[data-onglet="ajouter"]{--acc:#2EE07A}.onglets a[data-onglet="partager"]{--acc:#FF8A1F}
 .onglets b{position:absolute;top:6px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--nuit);color:#fff;
   font:800 13px/20px var(--bc);text-align:center}
 
@@ -250,3 +250,32 @@ textarea.rc-champ{resize:vertical}
 .lien-copie{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .lien-copie code{flex:1 1 180px;min-width:0;word-break:break-all;font-size:13px;background:#fff;border-radius:8px;padding:8px 10px;color:var(--nuit)}
 .lien-copie button{flex:none;height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--nuit);color:var(--acc);font-family:var(--bc);font-weight:800;font-size:15px;letter-spacing:.5px;text-transform:uppercase}
+
+/* Ordre des rayons, « autre magasin » */
+.ail{display:inline-block;margin-left:8px;padding:2px 8px;border:1.5px dashed var(--gris);border-radius:10px;font-family:var(--ui,inherit);font-style:normal;font-weight:700;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--gris);vertical-align:middle}
+.ordre{margin:6px 0 18px}
+.ordre-l{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;margin-bottom:6px;background:#fff;border-left:6px solid var(--c);border-radius:10px}
+.ordre-l .nom{flex:1;min-width:0;font-weight:700}
+.ordre-l button{flex:none;min-width:40px;height:40px;border:2px solid var(--nuit);border-radius:10px;background:#fff;color:var(--nuit);font-size:18px;font-weight:800}
+.ordre-l button:disabled{opacity:.25}
+.ordre-l .mq{min-width:0;padding:0 10px;border-color:#FF8A1F;color:#A34A00;font-size:13px;font-family:var(--bc);letter-spacing:.5px;text-transform:uppercase}
+
+/* ---------- Tâches ---------- */
+.tc-neuf{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;padding:14px;background:#fff;border-radius:14px;border-left:6px solid #14B88A}
+.tc-neuf input[type=text]{width:100%;height:48px;padding:0 14px;border:2px solid var(--nuit);border-radius:12px;font:inherit;font-size:17px;background:#fff}
+.tc-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tc-opts label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.4px}
+.tc-opts select,.tc-opts input{height:44px;padding:0 8px;border:2px solid #cfdcd4;border-radius:10px;font:inherit;font-size:15px;background:#fff;color:var(--nuit);min-width:0}
+.tache{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 12px;margin-bottom:8px;background:#fff;border-radius:12px;border-left:6px solid #14B88A}
+.tache .coche{flex:none;width:36px;height:36px;border:2.5px solid var(--nuit);border-radius:50%;background:#fff;padding:0;display:flex;align-items:center;justify-content:center}
+.tache .coche svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.tache.fait .coche{background:#14B88A;border-color:#14B88A}
+.tache.fait .tc-n{text-decoration:line-through;color:var(--gris)}
+.tc-corps{flex:1;min-width:0}
+.tc-n{font-weight:700;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.tc-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;align-items:center}
+.tc-m .qui,.tc-m .date{padding:2px 9px;border-radius:10px;font-size:13px;font-weight:700;background:#E3F5EC;color:#0B6B4A}
+.tc-m .date{background:#EEF1EF;color:var(--nuit)}
+.tc-m .date.auj{background:#FFE9B8;color:#7A4A00}.tc-m .date.dem{background:#FFF3D6;color:#7A4A00}.tc-m .date.retard{background:#FFD9D0;color:#A32A12}
+.tc-m .agenda{font-size:13px;font-weight:700;color:#0B6B4A}
+.tc-x{flex:none;width:40px;height:40px;border:0;background:none;font-size:26px;color:var(--gris)}

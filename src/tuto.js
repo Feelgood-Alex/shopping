@@ -35,7 +35,8 @@ window.Tuto = function (app) {
         'L’appli ne devine rien : ce qui est mal lu ou manquant te est demandé. Relis toujours avant d’enregistrer.']),
       slide('#FFD43B', ico.plus, 'Mettre de l’ordre', [
         'Il y a des produits ou des rayons que vous n’achetez jamais ? Dans <b>Ajouter</b>, touche <b>« Organiser »</b>.',
-        'Touche un produit ou <b>« Archiver »</b> à côté d’un rayon : il disparaît. Rien n’est perdu, tout se remet depuis <b>« Archivés »</b>, en bas.']),
+        'Les flèches <b>↑ ↓</b> rangent les rayons comme vous voulez (les croquettes avant les fruits !). <b>« Masquer »</b> cache un rayon inutile, et <b>« + Autre magasin »</b> crée un rayon pour ce qu’il faut acheter ailleurs.',
+        'Touche un produit pour l’archiver. Rien n’est perdu : tout se remet depuis <b>« Archivés et masqués »</b>, en bas. Les <b>Tâches</b> (colis, cantine…) ont leur onglet.']),
       slide('#FF8A1F', ico.gens, 'Inviter quelqu’un', [
         'Onglet <b>Partager</b> : touche <b>« Envoyer le lien »</b>. La personne l’ouvre et rejoint votre liste.',
         'Qui a ce lien peut modifier la liste : ne le publie pas.',
