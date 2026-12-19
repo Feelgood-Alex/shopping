@@ -27,7 +27,8 @@ window.Tuto = function (app) {
         'Touche le nom d’un rayon pour le replier.']),
       slide('#FF8A1F', ico.coche, 'Faire les courses', [
         'Onglet <b>Ma liste</b> : les produits sont rangés par rayon, dans l’ordre du magasin.',
-        'Touche un produit quand il est dans le caddie. <b>− et +</b> changent la quantité.',
+        'En haut, écris un nom pour <b>ajouter un produit sans changer d’onglet</b> : des suggestions apparaissent, touche la bonne.',
+        'Touche un produit quand il est dans le caddie. <b>− et +</b> changent la quantité ; touche le <b>chiffre</b> pour choisir une quantité précise : 500 g, 2 L, 1 paquet…',
         'Une fois fini : <b>« Terminé : vider »</b> retire ce qui est dans le caddie.']),
       slide('#A6E22E', ico.livre, 'Recettes', [
         'Onglet <b>Recettes</b> : enregistre une recette depuis un <b>lien</b> (Marmiton…), une <b>photo</b> ou à la main, rangée par catégorie.',
@@ -44,7 +45,7 @@ window.Tuto = function (app) {
       slide('#2EE07A', ico.coche, 'Toujours sur toi', [
         'Mets l’icône sur ton écran d’accueil : un toucher et la liste s’ouvre, même sans réseau (sauf lire un lien de recette ou une photo).',
         'Sur ordinateur (PC ou Mac) : onglet <b>Partager</b>, carte <b>« Sur ton ordinateur »</b>.',
-        'Pour revoir ce tutoriel : onglet <b>Partager</b>, <b>« Comment ça marche »</b>.'], inst)
+        'Pour revoir ce tutoriel : le bouton <b>« ? Tutoriel »</b>, en haut de l’écran.'], inst)
     ];
   }
   function ouvrir() {

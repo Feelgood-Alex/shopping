@@ -79,7 +79,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .qte{flex:none;display:flex;align-items:center;gap:2px}
 .qte button{width:40px;height:40px;border:0;border-radius:10px;background:var(--pale);font-weight:700;font-size:22px;line-height:1;color:var(--nuit);padding:0}
 .qte button:active,.tuile:active,.btn:active{transform:scale(.96)}
-.qte output{min-width:26px;text-align:center;font-family:var(--bc);font-weight:900;font-size:22px}
+.qte output{min-width:26px;max-width:92px;padding:0 4px;text-align:center;white-space:nowrap;cursor:pointer;border-radius:8px;font-family:var(--bc);font-weight:900;font-size:22px}
 .ligne.fait{opacity:.6;border-color:var(--trait-gris)}
 .ligne.fait .coche{background:var(--ok);border-color:var(--ok)}
 .ligne.fait .coche svg{opacity:1}
@@ -297,3 +297,22 @@ textarea.rc-champ{resize:vertical}
 .ag-guide input{width:100%;height:48px;margin:10px 0;padding:0 12px;border:2px solid var(--nuit);border-radius:12px;font:inherit;font-size:15px;background:#fff}
 .ag-etapes{margin:12px 0}
 .lien-bouton{border:0;background:none;padding:0;color:#0B6B4A;font:inherit;font-weight:700;text-decoration:underline}
+
+/* Pastille de synchro seule, bouton Tutoriel à sa place */
+.synchro{padding:0;width:34px;justify-content:center}
+.synchro span{display:none}
+.barre-aide{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 6px;border:0;border-radius:17px;background:rgba(255,255,255,.14);
+  font-family:var(--bc);font-weight:800;font-size:14px;letter-spacing:.7px;text-transform:uppercase;color:#fff}
+.barre-aide b{width:24px;height:24px;border-radius:50%;background:#FFB020;color:var(--nuit);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
+@media (max-width:430px){.barre:has(#installer:not([hidden])) .barre-aide span{display:none}.barre:has(#installer:not([hidden])) .barre-aide{padding:0 5px}}
+.qte output.qte-n{text-decoration:underline dotted rgba(11,59,38,.45);text-underline-offset:4px}
+.qte-grand{display:flex;align-items:center;justify-content:center;gap:12px}
+.qte-grand button{width:56px;height:56px;border:0;border-radius:14px;background:var(--pale);font-size:30px;font-weight:700;color:var(--nuit);padding:0}
+.qte-grand input{width:140px;height:56px;text-align:center;border:2px solid var(--nuit);border-radius:14px;font-family:var(--bc);font-weight:900;font-size:30px}
+.rech-liste{position:static;margin:0 0 10px;padding:0}
+.sugs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.sugs:empty{display:none}
+.sug{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:6px 14px 6px 18px;border:2px solid var(--nuit);border-left:7px solid var(--c);border-radius:12px;background:#fff;text-align:left;font-weight:600;font-size:17px;color:var(--nuit)}
+.sug em{font-style:normal;font-size:13px;font-weight:500;color:var(--gris);white-space:nowrap}
+.sug.sur{opacity:.6}
+.sug.creer-l{border-left-color:#FF8A1F;background:#FFF8EE}

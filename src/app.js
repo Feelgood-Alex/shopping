@@ -82,7 +82,7 @@
     S.actif = S.listes[0].id; return S.listes[0];
   }
 
-  var ui = { vue: 'liste', rech: '', rayon: 'tout', creation: false, org: false };
+  var ui = { vue: 'liste', rechL: '', rech: '', rayon: 'tout', creation: false, org: false };
   var cand = {};            // produits affichés dans « Ajouter » : slug -> { n, c, p }
 
   function modifier(id, fn) {
@@ -91,17 +91,30 @@
     L.items[id] = it; L.sale[id] = 1;
     sauver(); rendre(); pousserBientot();
   }
+  // Unités de quantité : pas des boutons − + et quantité proposée quand on change d'unité
+  var UNITES = [
+    { u: '', l: 'pièce', pas: 1, def: 1 }, { u: 'g', l: 'g', pas: 50, def: 500 }, { u: 'kg', l: 'kg', pas: 0.5, def: 1 },
+    { u: 'L', l: 'L', pas: 0.5, def: 1 }, { u: 'cl', l: 'cl', pas: 25, def: 50 }, { u: 'paquet', l: 'paquet', pas: 1, def: 1 },
+    { u: 'boîte', l: 'boîte', pas: 1, def: 1 }, { u: 'bouteille', l: 'bouteille', pas: 1, def: 1 }, { u: 'sachet', l: 'sachet', pas: 1, def: 1 }
+  ];
+  function unite(u) { return UNITES.filter(function (x) { return x.u === (u || ''); })[0] || UNITES[0]; }
+  function arrondi(n) { return Math.round(n * 100) / 100; }
+  function fmtNb(n) { return String(arrondi(n)).replace('.', ','); }
+  function fmtQ(it) {
+    var mots = { paquet: 1, 'boîte': 1, bouteille: 1, sachet: 1 };
+    return fmtNb(it.q) + (it.u ? ' ' + it.u + (mots[it.u] && it.q > 1 ? 's' : '') : '');
+  }
   function surListe(it) { return !!(it && it.q > 0 && !it.x); }
   function ajouter(nom, c, perso) {
     var id = slug(nom);
     modifier(id, function (it) {
       if (!it.n) { it.n = nom; it.c = c; it.p = perso ? 1 : 0; }
-      if (!(it.q > 0)) it.m = '';
+      if (!(it.q > 0)) { it.m = ''; it.u = ''; }
       it.q = it.q > 0 ? it.q : 1; it.d = false; it.x = false;
     });
     return id;
   }
-  function retirer(id) { modifier(id, function (it) { it.q = 0; it.d = false; it.m = ''; }); }
+  function retirer(id) { modifier(id, function (it) { it.q = 0; it.d = false; it.m = ''; it.u = ''; }); }
   // ingrédient d'une recette : { id, n nom, c rayon, p perso, m quantité de la recette } ; les quantités de plusieurs recettes s'additionnent à l'écran
   function ajouterIngredient(a) {
     modifier(a.id, function (it) {
@@ -154,7 +167,8 @@
   function pousserBientot() { clearTimeout(hPousse); hPousse = setTimeout(cycle, 250); }
   function majSynchro() {
     var b = $('#synchro'); b.dataset.etat = etatSync;
-    b.querySelector('span').textContent = { ok: 'En ligne', hors: 'Hors ligne', attente: 'Synchro…', off: 'Cet appareil' }[etatSync];
+    var t = { ok: 'En ligne', hors: 'Hors ligne', attente: 'Synchro…', off: 'Cet appareil' }[etatSync];
+    b.querySelector('span').textContent = t; b.title = t; b.setAttribute('aria-label', 'Synchronisation : ' + t);
   }
 
   /* ---------- 3. Écrans ---------- */
@@ -175,13 +189,17 @@
       '<button class="coche" data-act="coche" data-id="' + o.id + '" aria-label="' + (it.d ? 'Remettre à acheter' : 'Mettre dans le caddie') + ' : ' + esc(it.n) + '">' +
       '<svg viewBox="0 0 24 24"><path d="M5 12.5L10 17.5L19 7"/></svg></button>' +
       '<button class="nom" data-act="coche" data-id="' + o.id + '">' + esc(it.n) + (it.m ? '<small>' + esc(it.m) + '</small>' : '') + '</button>' +
-      '<div class="qte"><button data-act="moins" data-id="' + o.id + '" aria-label="Moins">−</button><output>' + it.q + '</output>' +
+      '<div class="qte"><button data-act="moins" data-id="' + o.id + '" aria-label="Moins">−</button><output class="qte-n" data-act="qte" data-id="' + o.id + '" role="button" tabindex="0" aria-label="Choisir la quantité : ' + esc(it.n) + '">' + esc(fmtQ(it)) + '</output>' +
       '<button data-act="plus" data-id="' + o.id + '" aria-label="Plus">+</button></div></div>';
   }
   function vueListe() {
     var L = liste(), tous = lignesActives();
     var aprendre = tous.filter(function (o) { return !o.it.d; }), caddie = tous.filter(function (o) { return o.it.d; });
     var h = bandeauInstallation();
+    h += '<div class="recherche rech-liste"><div class="champ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16L21 21"/></svg>' +
+      '<input id="rech-l" type="text" inputmode="search" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" placeholder="Ajouter un produit" value="' + esc(ui.rechL) + '" aria-label="Chercher ou ajouter un produit">' +
+      '<button id="rech-lx" aria-label="Effacer"' + (ui.rechL ? '' : ' hidden') + '><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>' +
+      '<div id="sug" class="sugs">' + suggestionsListe() + '</div></div>';
     var pc = tous.length ? Math.round(caddie.length / tous.length * 100) : 0;
     h += '<section class="resume" style="--acc:#FFB020"><div class="resume-ligne"><div class="resume-nom">' + esc(L.nom) + '</div></div>' +
       '<div class="resume-etat">' + (tous.length ? aprendre.length + ' à prendre · ' + caddie.length + ' dans le caddie' : 'Liste vide') + '</div>' +
@@ -228,7 +246,7 @@
     if (ui.org) return '<div class="tw"><button class="tuile org" style="--c:' + r.couleur + '" data-act="arch-p" data-id="' + id + '" aria-label="Archiver ' + esc(c.n) + '">' +
       '<span>' + esc(c.n) + '</span><i class="qb">−</i></button></div>';
     return '<div class="tw"><button class="tuile' + (sur ? ' sur' : '') + '" style="--c:' + r.couleur + '" data-act="tuile" data-id="' + id + '" aria-pressed="' + sur + '">' +
-      '<span>' + esc(c.n) + '</span>' + (sur ? '<i class="qb">' + (it.q > 1 ? '×' + it.q : '✓') + '</i>' : '') + '</button></div>';
+      '<span>' + esc(c.n) + '</span>' + (sur ? '<i class="qb">' + (it.u ? esc(fmtQ(it)) : it.q > 1 ? '×' + fmtNb(it.q) : '✓') + '</i>' : '') + '</button></div>';
   }
   function zoneAjout() {
     var L = liste(), q = norm(ui.rech); cand = candidats();
@@ -335,13 +353,18 @@
       var a = document.activeElement;
       if (a && a.id === 'nom-liste') return;       // on ne touche pas à la page pendant la frappe
       main.innerHTML = vuePartager();
-    } else main.innerHTML = vueListe();
+    } else {
+      var foc = document.activeElement && document.activeElement.id === 'rech-l', pos = foc ? document.activeElement.selectionStart : 0;
+      main.innerHTML = vueListe();
+      if (foc) { var il = $('#rech-l'); il.focus(); try { il.setSelectionRange(pos, pos); } catch (e) { /* sans effet */ } }
+    }
   }
   function aller(v) {
     ui.vue = v; ui.creation = false; ui.org = false;
     if (v === 'recettes') recettes.ouvrir();
     if (v === 'taches') taches.ouvrir();
     if (v !== 'ajouter') { ui.rech = ''; ui.rayon = 'tout'; }
+    ui.rechL = '';
     $('#vue').innerHTML = ''; rendre(); window.scrollTo(0, 0);
   }
 
@@ -366,13 +389,16 @@
     if (act.indexOf('ag-') === 0) { agenda.action(b); return; }
     switch (act) {
       case 'coche': tic(); modifier(id, function (it) { it.d = !it.d; }); break;
-      case 'plus': modifier(id, function (it) { it.q = Math.min(99, it.q + 1); }); break;
-      case 'moins': modifier(id, function (it) { it.q -= 1; if (it.q <= 0) { it.q = 0; it.d = false; it.m = ''; } }); break;
+      case 'plus': modifier(id, function (it) { it.q = Math.min(9999, arrondi(it.q + unite(it.u).pas)); }); break;
+      case 'moins': modifier(id, function (it) { it.q = arrondi(it.q - unite(it.u).pas); if (it.q <= 0) { it.q = 0; it.d = false; it.m = ''; it.u = ''; } }); break;
+      case 'qte': ouvrirQte(id); break;
+      case 'sug': var cs = candidats()[id]; if (cs) { if (surListe(L.items[id])) toast('Déjà sur la liste'); else { tic(); ajouter(cs.n, cs.c, cs.p); toast('Ajouté : ' + cs.n); } } ui.rechL = ''; rendre(); break;
+      case 'sug-creer': ui.rech = ui.rechL.trim(); aller('ajouter'); ui.creation = true; rendre(); break;
       case 'vider':
         if (!window.confirm('Retirer de la liste ce qui est dans le caddie ?')) break;
         Object.keys(L.items).forEach(function (k) {
           var it = L.items[k];
-          if (surListe(it) && it.d) modifier(k, function (x) { x.q = 0; x.d = false; x.m = ''; x.b = Date.now(); x.k = (x.k || 0) + 1; });
+          if (surListe(it) && it.d) modifier(k, function (x) { x.q = 0; x.d = false; x.m = ''; x.u = ''; x.b = Date.now(); x.k = (x.k || 0) + 1; });
         });
         toast('Caddie vidé'); break;
       case 'aller': aller(b.dataset.v); break;
@@ -384,7 +410,7 @@
       case 'org': ui.org = !ui.org; rendre(); break;
       case 'arch-p':
         var np = cand[id];
-        modifier(id, function (it) { if (!it.n) { it.n = np.n; it.c = np.c; it.p = np.p ? 1 : 0; } it.x = true; it.q = 0; it.d = false; it.m = ''; });
+        modifier(id, function (it) { if (!it.n) { it.n = np.n; it.c = np.c; it.p = np.p ? 1 : 0; } it.x = true; it.q = 0; it.d = false; it.m = ''; it.u = ''; });
         toast('Archivé : ' + np.n); break;
       case 'rest-p': modifier(id, function (it) { it.x = false; }); toast('Remis : ' + L.items[id].n); break;
       case 'arch-r':
@@ -452,6 +478,62 @@
     ui.rech = ''; ui.creation = false; $('#rech').value = '';
     ajouter(nom, c, true); toast('Ajouté : ' + nom);
   }
+  /* ---------- Quantité : nombre + unité ---------- */
+  var dlgQte = $('#quantite'), qd = null;
+  function ouvrirQte(id) {
+    var it = liste().items[id]; if (!it) return;
+    qd = { id: id, q: it.q, u: it.u || '' }; rendreQte(); if (!dlgQte.open) dlgQte.showModal();
+    var i = $('#qte-val'); if (i) { i.focus(); i.select(); }
+  }
+  function rendreQte() {
+    var it = liste().items[qd.id];
+    dlgQte.innerHTML = '<div class="f-corps"><div class="f-haut"><span class="f-ou">' + esc(it.n) + '</span>' +
+      '<button type="button" class="f-fermer" data-qa="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>' +
+      '<div class="qte-grand"><button data-qa="moins" aria-label="Moins">−</button>' +
+      '<input id="qte-val" type="text" inputmode="decimal" autocomplete="off" value="' + fmtNb(qd.q) + '" aria-label="Quantité">' +
+      '<button data-qa="plus" aria-label="Plus">+</button></div>' +
+      '<div class="puces wrap">' + UNITES.map(function (x) { return '<button class="puce" data-qa="u" data-u="' + x.u + '" aria-pressed="' + (x.u === qd.u) + '">' + x.l + '</button>'; }).join('') + '</div>' +
+      '<button class="btn plein" data-qa="ok">OK</button></div>';
+  }
+  function lireQte() {
+    var i = $('#qte-val'); if (!i) return;
+    var n = parseFloat(String(i.value).replace(',', '.')); if (n > 0) qd.q = Math.min(9999, arrondi(n));
+  }
+  dlgQte.addEventListener('click', function (e) {
+    if (e.target === dlgQte) return dlgQte.close();
+    var b = e.target.closest('[data-qa]'); if (!b || !qd) return;
+    lireQte(); var a = b.dataset.qa;
+    if (a === 'fermer') return dlgQte.close();
+    if (a === 'plus') qd.q = Math.min(9999, arrondi(qd.q + unite(qd.u).pas));
+    else if (a === 'moins') qd.q = Math.max(unite(qd.u).pas, arrondi(qd.q - unite(qd.u).pas));
+    else if (a === 'u') { var pre = unite(qd.u); qd.u = b.dataset.u; if (qd.q === pre.def || qd.q === 1) qd.q = unite(qd.u).def; }
+    else if (a === 'ok') {
+      var d = qd; dlgQte.close();
+      modifier(d.id, function (it) { it.q = d.q > 0 ? d.q : 1; it.u = d.u; });
+      return;
+    }
+    rendreQte();
+  });
+  dlgQte.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'qte-val') { e.preventDefault(); dlgQte.querySelector('[data-qa=ok]').click(); } });
+  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('qte-n')) { e.preventDefault(); e.target.click(); } });
+
+  /* ---------- Recherche depuis « Ma liste » ---------- */
+  function suggestionsListe() {
+    var q = norm(ui.rechL); if (!q) return '';
+    var L = liste(), c = candidats(), ids = Object.keys(c).filter(function (id) { return norm(c[id].n).indexOf(q) >= 0; });
+    ids.sort(function (a, b) {
+      var A = norm(c[a].n).indexOf(q) === 0 ? 0 : 1, B = norm(c[b].n).indexOf(q) === 0 ? 0 : 1;
+      return A - B || c[a].n.localeCompare(c[b].n, 'fr');
+    });
+    var h = ids.slice(0, 8).map(function (id) {
+      var r = rayon(c[id].c), sur = surListe(L.items[id]);
+      return '<button class="sug' + (sur ? ' sur' : '') + '" style="--c:' + r.couleur + '" data-act="sug" data-id="' + id + '"><span>' + esc(c[id].n) + '</span><em>' + (sur ? 'déjà sur la liste' : esc(r.nom)) + '</em></button>';
+    }).join('');
+    if (!c[slug(ui.rechL)]) h += '<button class="sug creer-l" data-act="sug-creer"><span>+ Créer « ' + esc(ui.rechL.trim()) + ' »</span><em>choisir le rayon</em></button>';
+    return h;
+  }
+  function majSuggestions() { var z = $('#sug'); if (z) z.innerHTML = suggestionsListe(); var x = $('#rech-lx'); if (x) x.hidden = !ui.rechL; }
+
   function copier() {
     var t = lienInvitation();
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Lien copié'); }, function () {
@@ -459,10 +541,19 @@
     });
   }
   document.addEventListener('input', function (e) {
+    if (e.target.id === 'rech-l') { ui.rechL = e.target.value; majSuggestions(); return; }
     if (e.target.id !== 'rech') return;
     ui.rech = e.target.value; ui.creation = false; rendre();
   });
   document.addEventListener('keydown', function (e) {
+    if (e.target.id === 'rech-l' && e.key === 'Enter') {
+      e.preventDefault(); var ql = norm(ui.rechL); if (!ql) return;
+      var cl = candidats(), ex = cl[slug(ui.rechL)], il = Object.keys(cl).filter(function (id) { return norm(cl[id].n).indexOf(ql) >= 0; });
+      var idl = ex ? slug(ui.rechL) : (il.length === 1 ? il[0] : null);
+      if (idl) { if (!surListe(liste().items[idl])) { ajouter(cl[idl].n, cl[idl].c, cl[idl].p); toast('Ajouté : ' + cl[idl].n); } else toast('Déjà sur la liste'); ui.rechL = ''; rendre(); }
+      else { var bs = document.querySelector('[data-act="sug-creer"]'); if (bs) bs.click(); }
+      return;
+    }
     if (e.target.id === 'rech' && e.key === 'Enter') {
       var q = norm(ui.rech); if (!q) return;
       var exact = cand[slug(ui.rech)], ids = Object.keys(cand).filter(function (id) { return norm(cand[id].n).indexOf(q) >= 0; });
@@ -476,6 +567,8 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('#rech-x')) { ui.rech = ''; ui.creation = false; $('#rech').value = ''; rendre(); $('#rech').focus(); }
     var o = e.target.closest('.onglets a'); if (o) { e.preventDefault(); aller(o.dataset.onglet); }
+    if (e.target.closest('#rech-lx')) { ui.rechL = ''; var il2 = $('#rech-l'); il2.value = ''; majSuggestions(); il2.focus(); }
+    if (e.target.closest('#aide')) tuto.ouvrir();
     if (e.target.closest('#synchro')) aller('partager');
   });
 
