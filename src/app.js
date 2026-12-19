@@ -673,5 +673,30 @@
   if (!rejoindre()) { majAdresse(); rendre(); cycle(); }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* l'app marche quand même, sans mode hors ligne */ });
+    // Mise à jour automatique : au retour dans l'appli (et 4 s après l'ouverture), on compare avec la version en ligne.
+    var maVersion = (document.querySelector('meta[name=version]') || {}).content, majEnCours = false;
+    function appliquerMaj() {
+      if (majEnCours) return; majEnCours = true;
+      var recharger = function () { location.reload(); };
+      navigator.serviceWorker.addEventListener('controllerchange', recharger);
+      navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }).catch(function () { /* sans effet */ });
+      setTimeout(recharger, 6000);
+    }
+    function enSaisie() {
+      var e = document.activeElement;
+      return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) || !!document.querySelector('dialog[open]');
+    }
+    function verifierVersion() {
+      if (!maVersion || maVersion === 'dev' || majEnCours || !navigator.onLine) return;
+      fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+        t = t.trim(); if (!t || t === maVersion || t.length > 60) return;
+        if (!enSaisie()) { appliquerMaj(); return; }
+        if (document.getElementById('maj')) return;
+        var b = document.createElement('button'); b.id = 'maj'; b.className = 'bandeau-maj'; b.textContent = 'Nouvelle version : toucher pour mettre à jour';
+        b.addEventListener('click', appliquerMaj); document.body.appendChild(b);
+      }).catch(function () { /* hors ligne : on réessaiera */ });
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) verifierVersion(); });
+    setTimeout(verifierVersion, 4000);
   }
 })();
