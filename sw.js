@@ -1,7 +1,8 @@
 /* Feel Good : Shopping. Garde l'app sur le téléphone : elle s'ouvre même sans réseau (magasin, sous-sol…).
    VERSION : à changer à chaque mise en ligne, pour que les téléphones prennent la nouvelle version. */
-var VERSION = '20261219-2230-bb0e9bdd';
+var VERSION = '20261225-1909-bc03eaef';
 var CACHE = 'shopping-' + VERSION;
+var POLICES = 'polices-v1';   // gardé d'une version à l'autre : les polices restent disponibles sans réseau
 var FICHIERS = ['./', 'index.html', 'styles.css', 'config.js', 'src/catalogue.js', 'src/app.js', 'src/recettes.js', 'src/agenda.js', 'src/taches.js', 'src/tuto.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
@@ -28,7 +29,7 @@ self.addEventListener('fetch', function (e) {
       return r || (req.mode === 'navigate' ? caches.match('index.html') : null) || fetch(req);
     }));
   } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(caches.open(CACHE).then(function (c) {
+    e.respondWith(caches.open(POLICES).then(function (c) {
       return c.match(req).then(function (r) {
         var reseau = fetch(req).then(function (rep) { c.put(req, rep.clone()); return rep; }).catch(function () { return r; });
         return r || reseau;

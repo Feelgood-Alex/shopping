@@ -133,7 +133,10 @@
   /* ---------- 2. Synchro (Supabase : fonctions lire / fusionner, voir outils/supabase.sql) ---------- */
   var etatSync = SYNC ? 'attente' : 'off', enVol = false, hPousse = 0;
   function api(fn, corps) {
-    return fetch(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {
+    // Réseau très faible (fond de magasin) : on abandonne au bout de 20 s pour que la synchro puisse réessayer
+    var stop = window.AbortController ? new AbortController() : null;
+    if (stop) setTimeout(function () { stop.abort(); }, 20000);
+    return fetch(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { signal: stop ? stop.signal : undefined,
       method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + CFG.key },
       body: JSON.stringify(corps)
     }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -690,7 +693,9 @@
       if (!maVersion || maVersion === 'dev' || majEnCours || !navigator.onLine) return;
       fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
         t = t.trim(); if (!t || t === maVersion || t.length > 60) return;
-        if (!enSaisie()) { appliquerMaj(); return; }
+        // Une seule tentative automatique par version : pas de rechargements en boucle si la mise à jour échoue (réseau faible)
+        var deja = null; try { deja = sessionStorage.getItem('maj-tentee'); } catch (e) { deja = t; }
+        if (!enSaisie() && deja !== t) { try { sessionStorage.setItem('maj-tentee', t); } catch (e) { /* sans effet */ } appliquerMaj(); return; }
         if (document.getElementById('maj')) return;
         var b = document.createElement('button'); b.id = 'maj'; b.className = 'bandeau-maj'; b.textContent = 'Nouvelle version : toucher pour mettre à jour';
         b.addEventListener('click', appliquerMaj); document.body.appendChild(b);
