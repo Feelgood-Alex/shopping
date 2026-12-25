@@ -323,6 +323,8 @@
     if (installable() || ordinateur()) h += '<section class="carte" style="--c:#2EE07A"><h2>' + (bureau ? 'Sur ton ordinateur' : 'Sur ton écran d\u2019accueil') + '</h2><p>' +
       (bureau ? 'Un vrai programme : sa propre fenêtre, une icône dans le menu Démarrer ou le Dock, et la même liste en direct que sur les téléphones.' : 'Une icône Ma Petite Liste, comme une vraie appli, qui marche même sans réseau.') +
       '</p><button class="btn" data-act="installer">' + (invite || !bureau ? 'Installer' : 'Comment faire') + '</button></section>';
+    h += '<section class="carte" style="--c:#FF8A1F"><h2>Sauvegarde</h2><p>Garde une copie de « ' + esc(L.nom) + ' » (produits, recettes, tâches) dans un fichier. « Restaurer » remet ce qui manque, sans rien effacer.</p>' +
+      '<button class="btn" data-act="sauvegarder">Sauvegarder ma liste</button><button class="btn clair" data-act="restaurer">Restaurer un fichier</button></section>';
     h += '<section class="carte" style="--c:#A6E22E"><h2>Comment ça marche</h2><p>Un petit tutoriel pour tout comprendre, en quelques écrans.</p><button class="btn clair" data-act="tuto">Revoir le tutoriel</button></section>';
     h += '<section class="carte" style="--c:#FFB020"><h2>Cette liste</h2><div class="nom-liste"><input id="nom-liste" value="' + esc(L.nom) + '" maxlength="40" aria-label="Nom de la liste"><button class="btn clair" data-act="renommer">OK</button></div>' +
       '<div class="mes-listes">' + S.listes.map(function (x) { return '<button data-act="choisir" data-id="' + x.id + '" aria-current="' + (x.id === S.actif) + '"><span>' + esc(x.nom) + '</span></button>'; }).join('') + '</div>' +
@@ -362,6 +364,7 @@
     ui.vue = v; ui.creation = false; ui.org = false;
     if (v === 'recettes') recettes.ouvrir();
     if (v === 'taches') taches.ouvrir();
+    if (v === 'partager') rapatrier(liste());
     if (v !== 'ajouter') { ui.rech = ''; ui.rayon = 'tout'; }
     ui.rechL = '';
     $('#vue').innerHTML = ''; rendre(); window.scrollTo(0, 0);
@@ -392,6 +395,8 @@
       case 'moins': modifier(id, function (it) { it.q = arrondi(it.q - unite(it.u).pas); if (it.q <= 0) { it.q = 0; it.d = false; it.m = ''; it.u = ''; } }); break;
       case 'qte': ouvrirQte(id); break;
       case 'sug': var cs = candidats()[id]; if (cs) { if (surListe(L.items[id])) toast('Déjà sur la liste'); else { tic(); ajouter(cs.n, cs.c, cs.p); toast('Ajouté : ' + cs.n); } } ui.rechL = ''; rendre(); break;
+      case 'sauvegarder': sauvegarder(); break;
+      case 'restaurer': $('#restaurer').click(); break;
       case 'sug-creer': ui.rech = ui.rechL.trim(); aller('ajouter'); ui.creation = true; rendre(); break;
       case 'vider':
         if (!window.confirm('Retirer de la liste ce qui est dans le caddie ?')) break;
@@ -532,6 +537,76 @@
     return h;
   }
   function majSuggestions() { var z = $('#sug'); if (z) z.innerHTML = suggestionsListe(); var x = $('#rech-lx'); if (x) x.hidden = !ui.rechL; }
+
+  /* ---------- Sauvegarde dans un fichier ---------- */
+  // Recettes et tâches ne sont lues qu'à l'ouverture de leur onglet : on les rapatrie avant de sauvegarder ou de restaurer
+  function rapatrier(L) {
+    if (!SYNC) return Promise.resolve();
+    function un(suffixe, champ, sale) {
+      return api('lire', { p_id: L.id + suffixe }).then(function (rem) {
+        L[champ] = L[champ] || {}; L[sale] = L[sale] || {};
+        Object.keys(rem || {}).forEach(function (k) {
+          var r = rem[k]; if (r && typeof r.t === 'number' && (!L[champ][k] || r.t > L[champ][k].t)) { L[champ][k] = r; delete L[sale][k]; }
+        });
+        sauver();
+      }).catch(function () { /* hors ligne : on garde ce que le téléphone connaît */ });
+    }
+    return Promise.all([un('-recettes', 'rec', 'rsale'), un('-taches', 'tac', 'tsale')]);
+  }
+  function sauvegarder() {
+    var L = liste(), items = {};
+    Object.keys(L.items).forEach(function (k) { if (k !== 'agenda~') items[k] = L.items[k]; });   // l'adresse secrète de l'agenda reste hors du fichier
+    var jour = new Date().toISOString().slice(0, 10);
+    var nom = 'ma-petite-liste-' + (slug(L.nom) || 'courses') + '-' + jour + '.json';
+    var texte = JSON.stringify({ format: 'ma-petite-liste', version: 1, date: jour, nom: L.nom, items: items, rec: L.rec || {}, tac: L.tac || {} });
+    var fichier = null; try { fichier = new File([texte], nom, { type: 'application/json' }); } catch (e) { /* vieux navigateur */ }
+    if (!bureau && fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      navigator.share({ files: [fichier] }).catch(function (e) { if (e && e.name !== 'AbortError') telecharger(texte, nom); });
+    } else telecharger(texte, nom);
+  }
+  function telecharger(texte, nom) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texte], { type: 'application/json' })); a.download = nom;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    toast('Sauvegarde créée');
+  }
+  // Le fichier vient de l'extérieur : on ne garde que des entrées bien formées
+  function entreesSures(o) {
+    var r = {};
+    Object.keys(o && typeof o === 'object' ? o : {}).slice(0, 3000).forEach(function (k) {
+      var x = o[k];
+      if (!/^[a-z0-9_~-]{1,80}$/i.test(k) || k === '__proto__' || k === 'agenda~' || !x || typeof x !== 'object') return;
+      if (x.col && !/^#[0-9a-f]{6}$/i.test(x.col)) delete x.col;
+      if (x.src && !/^https?:\/\//i.test(x.src)) x.src = '';
+      if (x.c && !/^[a-z0-9_~-]{1,80}$/i.test(x.c)) x.c = 'autre';
+      if (x.q !== undefined) x.q = Math.max(0, Math.min(9999, Number(x.q) || 0));
+      r[k] = x;
+    });
+    return r;
+  }
+  function restaurer(texte) {
+    var d; try { d = JSON.parse(texte); } catch (e) { d = null; }
+    if (!d || d.format !== 'ma-petite-liste') { toast('Ce fichier n’est pas une sauvegarde'); return; }
+    var L = liste();
+    if (!window.confirm('Remettre dans « ' + L.nom + ' » ce qui manque, d’après la sauvegarde « ' + String(d.nom || '').slice(0, 40) + ' » du ' + String(d.date || '?').slice(0, 10) + ' ? Rien ne sera effacé.')) return;
+    rapatrier(L).then(function () {
+      var n = 0;
+      [['items', 'sale'], ['rec', 'rsale'], ['tac', 'tsale']].forEach(function (c) {
+        var champ = c[0], src = entreesSures(d[champ]); L[champ] = L[champ] || {}; L[c[1]] = L[c[1]] || {};
+        Object.keys(src).forEach(function (k) {
+          var s = src[k], cur = L[champ][k];
+          if (cur && !(cur.x && !s.x) && !(champ === 'items' && !(cur.q > 0) && s.q > 0)) return;
+          s.t = horloge(); L[champ][k] = s; L[c[1]][k] = 1; n++;
+        });
+      });
+      sauver(); rendre(); pousserBientot(); window.dispatchEvent(new Event('online'));   // envoie aussi recettes et tâches
+      toast(n ? n + (n > 1 ? ' éléments remis' : ' élément remis') : 'Rien ne manquait');
+    });
+  }
+  $('#restaurer').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 3000000) { toast('Fichier trop gros'); } else { var l = new FileReader(); l.onload = function () { restaurer(String(l.result)); }; l.readAsText(f); }
+    e.target.value = '';
+  });
 
   function copier() {
     var t = lienInvitation();

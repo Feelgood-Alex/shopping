@@ -42,7 +42,8 @@ window.Tuto = function (app) {
       slide('#FF8A1F', ico.gens, 'Inviter quelqu’un', [
         'Onglet <b>Partager</b> : touche <b>« Envoyer le lien »</b>. La personne l’ouvre et rejoint votre liste.',
         'Qui a ce lien peut modifier la liste : ne le publie pas.',
-        'Tu as reçu un lien ? Touche <b>« J’ai un lien d’invitation »</b> et colle-le.']),
+        'Tu as reçu un lien ? Touche <b>« J’ai un lien d’invitation »</b> et colle-le.',
+        'Toujours dans Partager : <b>« Sauvegarder ma liste »</b> garde une copie (produits, recettes, tâches) dans un fichier, à restaurer au besoin.']),
       slide('#2EE07A', ico.coche, 'Toujours sur toi', [
         'Mets l’icône sur ton écran d’accueil : un toucher et la liste s’ouvre, même sans réseau (sauf lire un lien de recette ou une photo).',
         'Sur ordinateur (PC ou Mac) : onglet <b>Partager</b>, carte <b>« Sur ton ordinateur »</b>.',
