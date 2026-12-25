@@ -1,6 +1,6 @@
 /* Feel Good : Shopping. Garde l'app sur le téléphone : elle s'ouvre même sans réseau (magasin, sous-sol…).
    VERSION : à changer à chaque mise en ligne, pour que les téléphones prennent la nouvelle version. */
-var VERSION = '20261225-1909-bc03eaef';
+var VERSION = '20261225-1916-bc03eaef';
 var CACHE = 'shopping-' + VERSION;
 var POLICES = 'polices-v1';   // gardé d'une version à l'autre : les polices restent disponibles sans réseau
 var FICHIERS = ['./', 'index.html', 'styles.css', 'config.js', 'src/catalogue.js', 'src/app.js', 'src/recettes.js', 'src/agenda.js', 'src/taches.js', 'src/tuto.js', 'manifest.webmanifest',
@@ -26,7 +26,12 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin === location.origin) {
     e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (r) {
-      return r || (req.mode === 'navigate' ? caches.match('index.html') : null) || fetch(req);
+      return r || (req.mode === 'navigate' ? caches.match('index.html') : null) || fetch(req).then(function (rep) {
+        // copie effacée : on la reconstitue (seulement les fichiers de l'app)
+        var lui = url.origin + url.pathname, connu = FICHIERS.some(function (f) { return new URL(f, self.location).href === lui; });
+        if (connu && rep.ok) { var copie = rep.clone(); caches.open(CACHE).then(function (c) { c.put(lui, copie); }); }
+        return rep;
+      });
     }));
   } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
     e.respondWith(caches.open(POLICES).then(function (c) {
